@@ -131,6 +131,52 @@ function ResultPublic({ result, players }) {
   );
 }
 
+// ---------- пробная партия: ты + боты, ведущий — тоже ты ----------
+async function startDemo(size, name) {
+  const d = await api({ action: "demo", size, name });
+  if (!d.ok) return d.error || "Не получилось";
+  save("mafia_host_v1", { code: d.code, hostKey: d.hostKey });
+  save("mafia_player_v1", { code: d.code, playerId: d.playerId, key: d.key, name: d.name });
+  window.location.assign(`${window.location.pathname}?mafia=demo`);
+  return "";
+}
+
+function DemoStart({ name }) {
+  const [size, setSize] = useState(5);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  return (
+    <Card style={{ borderColor: C.gold }}>
+      <H>Пробная партия без кода</H>
+      <div style={{ color: C.inkSoft, marginBottom: 8 }}>Ты играешь за себя, остальные — боты. Пульт ведущего — на том же экране, кнопкой сверху.</div>
+      <div style={{ display: "flex", gap: 8 }}>
+        {[3, 5, 7].map((n) => <button key={n} onClick={() => setSize(n)} style={{ ...chip, flex: 1, padding: "10px", fontSize: 16, background: size === n ? C.goldSoft : "#fff" }}>{n} игроков</button>)}
+      </div>
+      {err && <div style={{ color: C.raspberry, marginTop: 8 }}>{err}</div>}
+      <Btn kind="soft" disabled={busy} onClick={async () => { setBusy(true); const e = await startDemo(size, name); setErr(e); setBusy(false); }}>🎭 Начать пробную партию</Btn>
+    </Card>
+  );
+}
+
+export function MafiaDemo() {
+  const [tab, setTab] = useState("player");
+  const ok = load("mafia_host_v1") && load("mafia_player_v1");
+  const exit = () => { save("mafia_host_v1", null); save("mafia_player_v1", null); window.location.assign(`${window.location.pathname}?mafia`); };
+  if (!ok) { exit(); return null; }
+  const tb = (id, label) => <button onClick={() => setTab(id)} style={{ ...chip, flex: 1, padding: "10px", fontSize: 15, fontWeight: 700, background: tab === id ? C.raspberry : "#fff", color: tab === id ? "#fff" : C.ink }}>{label}</button>;
+  return (
+    <div>
+      <div style={{ position: "sticky", top: 0, zIndex: 10, background: C.creamDeep, borderBottom: `1px solid ${C.line}`, padding: "8px 14px", fontFamily: SERIF }}>
+        <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", gap: 8, alignItems: "center" }}>
+          {tb("player", "👤 Я игрок")}{tb("host", "🎬 Я ведущий")}
+          <button onClick={exit} style={{ ...chip, padding: "10px" }}>✕</button>
+        </div>
+      </div>
+      {tab === "player" ? <MafiaPlayer key="p" /> : <MafiaHost key="h" />}
+    </div>
+  );
+}
+
 // ============================================================
 // ПУЛЬТ ИГРОКА
 // ============================================================
@@ -213,6 +259,7 @@ export function MafiaPlayer() {
           {err && <div style={{ color: C.raspberry, marginTop: 8 }}>{err}</div>}
           <Btn onClick={join} disabled={busy}>Войти</Btn>
         </Card>
+        <DemoStart name={name} />
       </Page>
     );
   }
@@ -246,7 +293,7 @@ export function MafiaPlayer() {
   // ---- лобби
   if (view.stage === "lobby") return (
     <Page>{header}
-      <Card><H>Ты в комнате</H>Вошли: {players.map((p) => p.name).join(", ")} ({players.length})<br /><span style={{ color: C.inkSoft }}>Ждём ведущего.</span></Card>
+      <Card><H>Ты в комнате</H>Вошли: {players.map((p) => p.name).join(", ")} ({players.length})<br /><span style={{ color: C.inkSoft }}>Ждём ведущего.{load("mafia_host_v1") && load("mafia_host_v1").code === view.code ? " В пробной партии ведущий — ты: нажми «🎬 Я ведущий» сверху." : ""}</span></Card>
       <Btn kind="line" onClick={leave}>Выйти</Btn>
     </Page>
   );
@@ -443,6 +490,7 @@ export function MafiaHost() {
     <Page>
       <h1 style={{ fontSize: 30, margin: "10px 0 16px" }}>🎭 Мафия · ведущий</h1>
       <Card><div style={{ marginBottom: 8 }}>Составы: 3, 5 или 7 игроков.</div><Btn onClick={create} disabled={busy}>Создать партию</Btn>{err && <div style={{ color: C.raspberry }}>{err}</div>}</Card>
+      <DemoStart name="" />
     </Page>
   );
   if (!h) return <Page><Card>Загружаем партию {conn.code}…</Card></Page>;
