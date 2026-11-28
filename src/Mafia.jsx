@@ -92,6 +92,29 @@ function Queue({ order, idx, players, meId }) {
   );
 }
 
+// Шкала до выбывания: 3 ячейки, заполняются 💥 (рана) и 🔍 (подозрение)
+function Pips({ B, P }) {
+  const cells = [];
+  for (let i = 0; i < B; i++) cells.push("💥");
+  for (let i = 0; i < P; i++) cells.push("🔍");
+  while (cells.length < 3) cells.push(null);
+  return (
+    <div style={{ display: "flex", gap: 6 }}>
+      {cells.map((c, i) => (
+        <span key={i} style={{ width: 38, height: 38, borderRadius: 10, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 22, background: c ? (c === "💥" ? "#FBE3E9" : "#FFF3D6") : "#fff", border: `1.5px ${c ? "solid" : "dashed"} ${c ? (c === "💥" ? C.raspberry : C.gold) : C.line}` }}>{c || ""}</span>
+      ))}
+    </div>
+  );
+}
+function BigSign({ icon, text, color, bg }) {
+  return (
+    <div style={{ background: bg, border: `2px solid ${color}`, borderRadius: 14, padding: "14px 16px", marginBottom: 14, display: "flex", alignItems: "center", gap: 14 }}>
+      <span style={{ fontSize: 48 }}>{icon}</span>
+      <span style={{ fontSize: 20, fontWeight: 700, color }}>{text}</span>
+    </div>
+  );
+}
+
 const findQ = (qid) => { for (const t of QUESTION_TOPICS) for (const q of t.questions || []) if (q.id === qid) return { t, q }; return null; };
 const nameIn = (players, id) => (players.find((p) => p.id === id) || {}).name || "?";
 
@@ -118,7 +141,7 @@ function ResultPublic({ result, players }) {
   return (
     <Card>
       <H>Итог действия {result.n}</H>
-      <div style={{ fontSize: 17, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 20, lineHeight: 1.5 }}>
         {!result.voteHeld ? "🗳 В первом действии голосования нет."
           : result.cityChoice ? <>🗳 Город выбрал: <b>{nameIn(players, result.cityChoice)}</b></>
           : result.tie ? "🗳 После переголосования снова поровну — метки нет."
@@ -248,10 +271,8 @@ export function MafiaPlayer() {
     </div>
   );
   const counters = role && view.stage !== "end" && (
-    <div style={{ display: "flex", gap: 8, marginBottom: 12, fontSize: 15 }}>
-      <span style={pill}>💥 выстрелы: <b>{me.B}</b></span>
-      <span style={pill}>🔍 подозрения: <b>{me.P}</b></span>
-      {me.ghost && <span style={{ ...pill, background: "#EEEEF2" }}>👻 фантом</span>}
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, marginBottom: 12 }}>
+      {me.ghost ? <span style={{ fontSize: 30 }}>👻</span> : <Pips B={me.B} P={me.P} />}
     </div>
   );
   const errBox = err ? <div style={{ color: C.raspberry, margin: "8px 0" }}>{err}</div> : null;
@@ -400,9 +421,9 @@ export function MafiaPlayer() {
   // ---- итог
   if (view.stage === "result") return (
     <Page>{header}{counters}
-      {me.shotLast && <Card style={{ borderColor: C.raspberry, background: "#FBE9EE" }}><b>💥 В тебя выстрелили.</b> Можешь просить помощи — или молчать.</Card>}
-      {me.suspectedLast && <Card style={{ borderColor: C.gold, background: "#FFF6E0" }}><b>🔍 Тебя подозревают.</b></Card>}
-      {me.ghost && <Card style={{ background: "#EEEEF2" }}><b>👻 Ты фантом.</b> Ты говоришь дальше, но только о себе и без указаний на мафию.</Card>}
+      {me.shotLast && <BigSign icon="💥" color={C.raspberry} bg="#FBE9EE" text="В тебя выстрелили" />}
+      {me.suspectedLast && <BigSign icon="🔍" color={C.goldDeep} bg="#FFF6E0" text="Тебя подозревают" />}
+      {me.ghost && <BigSign icon="👻" color={C.ghost} bg="#EEEEF2" text="Ты фантом: говоришь, но не отмечаешь" />}
       <ResultPublic result={view.result} players={players} />
       <Card style={{ color: C.inkSoft }}>Ждём ведущего: следующий круг.</Card>
     </Page>
