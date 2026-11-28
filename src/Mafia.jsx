@@ -19,7 +19,7 @@ const SERIF = "Georgia, 'Iowan Old Style', 'Times New Roman', serif";
 const ROLE = {
   mafia: { name: "Мафия", icon: "🔫", color: C.raspberry },
   doctor: { name: "Доктор", icon: "🩺", color: C.emerald },
-  detective: { name: "Детектив", icon: "🔍", color: C.goldDeep },
+  detective: { name: "Детектив", icon: "🕵️", color: C.goldDeep },
   civil: { name: "Мирный", icon: "🏠", color: C.inkSoft },
 };
 const NEEDS = { 3: 1, 5: 2, 7: 4 };
