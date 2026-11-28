@@ -111,7 +111,8 @@ export function secretTargets(g, pid) {
     if (g.size >= 5 && g.lastProtect) t = t.filter((x) => x !== g.lastProtect);
     return t;
   }
-  return live; // мирный: тот же экран, любая карточка = «готово»
+  // мирный: отмечает, кого считает мафией. На счётчики не влияет — догадки открываются в конце.
+  return live.filter((x) => x !== pid);
 }
 
 export function voteTargets(g, pid) { return alive(g).filter((x) => x !== pid); }
@@ -225,9 +226,11 @@ function resolve(g, cityChoice, revoteVotes) {
     if (caught) end = { winner: "city", reason: "Мафия поймана: три подозрения" };
     else if (mafiaWins) end = { winner: "mafia", reason: `Мафия выбила ${g.ghosts.length} из ${g.size}` };
   }
+  const guesses = {};
+  live.forEach((pid) => { if (g.roles[pid] === "civil" && acts[pid]) guesses[pid] = acts[pid].target; });
   g.history.push({
     n: g.actionNo, circle: g.circle,
-    protect, shot, susp, votes, revote: g.revote ? { candidates: g.revote.candidates, votes: revoteVotes || {} } : null,
+    protect, shot, susp, votes, guesses, revote: g.revote ? { candidates: g.revote.candidates, votes: revoteVotes || {} } : null,
     cityChoice, dB, dP, eliminated,
     after: { B: { ...g.B }, P: { ...g.P } },
   });
@@ -302,7 +305,7 @@ export function playerView(g, pid, inputs) {
 }
 
 function histPublic(g, h) {
-  return { n: h.n, circle: h.circle, protect: h.protect, shot: h.shot, susp: h.susp, votes: h.votes, revote: h.revote,
+  return { n: h.n, circle: h.circle, protect: h.protect, shot: h.shot, susp: h.susp, votes: h.votes, guesses: h.guesses, revote: h.revote,
     cityChoice: h.cityChoice, eliminated: h.eliminated, after: h.after };
 }
 
@@ -328,13 +331,14 @@ export function hostView(g, inputs) {
 }
 
 // Вопрос в круге: говорящий выбирает, кого спросить. Ответившие погашены,
-// пока есть непогашенные. Фантом вопросов не задаёт и вопросов не получает.
+// пока есть непогашенные. Фантом вопросов не задаёт, но вопросы получает
+// (решение Оксаны 28.11: фантом играет как все, только не задаёт вопросов и не отмечает игроков).
 export function askTargets(g, pid, inputs) {
   if (g.stage !== "circle" || g.circle < 2) return [];
   if (g.order[g.speakerIdx] !== pid || isGhost(g, pid)) return [];
   const asks = askFor(g, inputs);
   const answered = Object.values(asks).map((a) => a.to);
-  const others = alive(g).filter((x) => x !== pid);
+  const others = g.players.map((p) => p.id).filter((x) => x !== pid);
   const fresh = others.filter((x) => !answered.includes(x));
   return fresh.length ? fresh : others;
 }
