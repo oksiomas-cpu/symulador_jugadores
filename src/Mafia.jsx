@@ -22,6 +22,7 @@ const ROLE = {
   civil: { name: "Мирный", icon: "🏠", color: C.inkSoft },
 };
 const NEEDS = { 3: 1, 5: 2, 7: 4 };
+const SECRET_Q = { mafia: "в кого стреляешь?", doctor: "кого защищаешь?", detective: "кого подозреваешь?", civil: "кто, по-твоему, мафия?" };
 
 async function api(payload) {
   try {
@@ -103,6 +104,7 @@ function HistoryList({ history, players, roles }) {
           🩺 защита: {nm(h.protect)} · 🔫 выстрел: {nm(h.shot)} · 🔍 подозрение: {nm(h.susp)}<br />
           🗳 город: {h.cityChoice ? nm(h.cityChoice) : (Object.keys(h.votes || {}).length ? "большинства нет" : "голосования не было")}
           {h.revote ? ` (переголосование: ${h.revote.candidates.map(nm).join(" / ")})` : ""}
+          {h.guesses && Object.keys(h.guesses).length ? <><br />🏠 догадки мирных: {Object.keys(h.guesses).map((id) => `${nm(id)} → ${nm(h.guesses[id])}`).join(", ")}</> : null}
           {h.eliminated && h.eliminated.length ? <><br />👻 выбыл: {h.eliminated.map((id) => `${nm(id)} — ${ROLE[roles[id]].name}`).join(", ")}</> : null}
         </div>
       ))}
@@ -137,7 +139,7 @@ export function MafiaPlayer() {
   const [conn, setConn] = useState(() => load("mafia_player_v1"));
   const [view, setView] = useState(null);
   const [code, setCode] = useState(() => { try { return new URLSearchParams(window.location.search).get("code") || ""; } catch (e) { return ""; } });
-  const [name, setName] = useState(() => (load("mafia_player_v1") || {}).name || (tg && tg.first_name) || "");
+  const [name, setName] = useState(() => { try { const n = new URLSearchParams(window.location.search).get("name"); if (n) return n; } catch (e) { /* ничего */ } return (load("mafia_player_v1") || {}).name || (tg && tg.first_name) || ""; });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [vote, setVote] = useState(null);
@@ -146,6 +148,17 @@ export function MafiaPlayer() {
   const [topic, setTopic] = useState(null);
   const [askTo, setAskTo] = useState(null);
   const stamp = useRef("");
+
+  // переход из обычного входа «живой игры»: код и имя пришли в ссылке — входим сами
+  useEffect(() => {
+    if (conn) return;
+    let q; try { q = new URLSearchParams(window.location.search); } catch (e) { return; }
+    if (q.get("code") && q.get("name")) {
+      join();
+      q.delete("name");
+      try { window.history.replaceState(null, "", `${window.location.pathname}?${q.toString()}`); } catch (e) { /* ничего */ }
+    }
+  }, []);
 
   async function join() {
     if (!code.trim() || !name.trim()) { setErr("Введи код игры и своё имя"); return; }
@@ -302,7 +315,7 @@ export function MafiaPlayer() {
             <H>Задай вопрос</H>
             {view.myAsk ? <div>✓ Ты спросил(а): <b>{nameIn(players, view.myAsk.to)}</b>{findQ(view.myAsk.qid) ? ` — ${findQ(view.myAsk.qid).q.es}` : ""}</div> : canAsk ? <>
               <div style={{ marginBottom: 8, color: C.inkSoft }}>Кого спросить (погашены те, кто уже отвечал в этом круге):</div>
-              <Cards players={players.filter((p) => p.id !== me.id && !p.ghost)} allowed={view.askTargets} picked={askTo} onPick={setAskTo} />
+              <Cards players={players.filter((p) => p.id !== me.id)} allowed={view.askTargets} picked={askTo} onPick={setAskTo} />
               {QUESTION_TOPICS.length > 0 && <>
                 <div style={{ margin: "12px 0 6px", color: C.inkSoft }}>Тема:</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -343,7 +356,7 @@ export function MafiaPlayer() {
             <div style={{ fontWeight: 700, margin: "4px 0 8px" }}>Шаг 1 · голос: кого подозревает город?</div>
             <Cards players={others} allowed={view.voteTargets || []} picked={vote} onPick={setVote} />
           </> : <div style={{ color: C.inkSoft }}>В первом действии голосования нет.</div>}
-          <div style={{ fontWeight: 700, margin: "16px 0 8px" }}>Шаг {view.voteOpen ? 2 : 1} · тайный ход</div>
+          <div style={{ fontWeight: 700, margin: "16px 0 8px" }}>Шаг {view.voteOpen ? 2 : 1} · {SECRET_Q[role]}</div>
           <Cards players={others} allowed={view.secretTargets || []} picked={target} onPick={setTarget} />
           {showRole && <div style={{ fontSize: 13, color: C.inkSoft, marginTop: 8 }}>{ROLE_HINTS[role]}</div>}
           {errBox}
@@ -469,7 +482,9 @@ export function MafiaHost() {
     body = <>
       <Card>
         <H>Игроки вошли: {n}</H>
-        <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 8 }}>Ссылка для игроков: <b>{link}</b></div>
+        <div style={{ fontSize: 15, marginBottom: 8 }}>Игроки входят по коду <b>{h.code}</b>: в тренажёре «живая игра» или по ссылке:</div>
+        <div style={{ fontSize: 13, color: C.inkSoft, wordBreak: "break-all", marginBottom: 6 }}>{link}</div>
+        <Btn kind="soft" onClick={() => { try { navigator.clipboard.writeText(link); setErr("Ссылка скопирована"); } catch (e) { /* нет доступа к буферу */ } }} style={{ marginBottom: 10 }}>📋 Скопировать ссылку для игроков</Btn>
         {pl.map((p) => <div key={p.id} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0" }}><span>{p.name}</span><button onClick={() => cmdH("kick", { playerId: p.id })} style={chip}>✕ убрать</button></div>)}
         {errBox}
         <Btn onClick={() => cmdH("start")} disabled={busy || ![3, 5, 7].includes(n)}>{[3, 5, 7].includes(n) ? "Начать · круг 1 (визитки)" : "Нужно 3, 5 или 7 игроков"}</Btn>
@@ -504,7 +519,7 @@ export function MafiaHost() {
         const a = h.acts[id];
         return <div key={id} style={{ padding: "4px 0", fontSize: 15 }}>
           {h.pending.includes(id) ? "⏳" : "✅"} <b>{nm(id)}</b> {roleTag(id)}
-          {a && <span style={{ color: C.inkSoft }}> · {a.vote ? `голос: ${nm(a.vote)} · ` : ""}{h.roles[id] === "civil" ? "готово" : `ход: ${nm(a.target)}`}</span>}
+          {a && <span style={{ color: C.inkSoft }}> · {a.vote ? `голос: ${nm(a.vote)} · ` : ""}{h.roles[id] === "civil" ? `считает мафией: ${nm(a.target)}` : `ход: ${nm(a.target)}`}</span>}
           {h.stage === "revote" && h.revotes[id] && <span style={{ color: C.inkSoft }}> · переголос: {nm(h.revotes[id])}</span>}
         </div>;
       })}
