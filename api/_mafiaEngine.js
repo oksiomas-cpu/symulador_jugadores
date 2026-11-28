@@ -302,7 +302,7 @@ export function playerView(g, pid, inputs) {
 }
 
 function histPublic(g, h) {
-  return { n: h.n, protect: h.protect, shot: h.shot, susp: h.susp, votes: h.votes, revote: h.revote,
+  return { n: h.n, circle: h.circle, protect: h.protect, shot: h.shot, susp: h.susp, votes: h.votes, revote: h.revote,
     cityChoice: h.cityChoice, eliminated: h.eliminated, after: h.after };
 }
 
