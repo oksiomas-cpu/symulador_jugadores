@@ -365,8 +365,8 @@ export function MafiaPlayer() {
   // ---- круг выступлений
   if (view.stage === "circle") {
     const speech = view.circle === 1 ? VISITKA : me.ghost ? GHOST_PHRASES : ((SPEECHES[role] || {})[view.circle >= 3 ? 3 : 2] || []);
-    const title = view.circle === 1 ? "Твоя визитка" : me.ghost ? "Фразы фантома (только о себе)" : view.circle === 2 ? "«Я не мафия, потому что…»" : "Твоё выступление";
-    const canAsk = myTurn && view.circle >= 2 && !me.ghost && (view.askTargets || []).length > 0;
+    const title = view.circle === 1 ? "Твоя визитка" : me.ghost ? "Фразы фантома" : view.circle === 2 ? "«Я не мафия, потому что…»" : "Твоё выступление";
+    const canAsk = myTurn && view.circle >= 2 && (view.askTargets || []).length > 0;
     const topicObj = QUESTION_TOPICS.find((t) => t.id === topic);
     return (
       <Page>{header}{counters}
@@ -393,7 +393,7 @@ export function MafiaPlayer() {
           );
         })}
         <Card><H>{title}</H><List items={speech} /></Card>
-        {myTurn && view.circle >= 2 && !me.ghost && (
+        {myTurn && view.circle >= 2 && (
           <Card style={{ borderColor: C.raspberry }}>
             <H>Задай вопрос</H>
             {view.myAsk ? <div>✓ Ты спросил(а): <b>{nameIn(players, view.myAsk.to)}</b>{findQ(view.myAsk.qid) ? ` — ${findQ(view.myAsk.qid).q.es}` : ""}</div> : canAsk ? <>
