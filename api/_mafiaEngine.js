@@ -3,6 +3,7 @@
 // ТЗ: Notion «Игра «Мафия» · ТЗ для автоматизации» (решения Оксаны 28.11.2026).
 // Используется сервером api/mafia.js и автопроверкой scripts/test-mafia.mjs.
 // Файл с подчёркиванием — Vercel не делает из него отдельный адрес.
+// ЕДИНЫЙ ФАЙЛ: копия живёт в symulador_jugadores и ciudad-host — правишь, правь обе.
 //
 // Этапы: lobby → circle(1, визитка) → roles (Ранжир) → circle(2) → action
 //        → [revote] → result → circle(3+) → action → … → end

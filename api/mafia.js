@@ -8,6 +8,8 @@
 //                        act:{n}:{pid} · rv:{n}:{pid} · gh:{n}:{pid} · ask:{круг}:{pid}
 // Ведущий — по hostKey, игрок — по своему личному key (публичный id ключом не является).
 // Логика — api/_mafiaEngine.js.
+// ЕДИНЫЙ ФАЙЛ: копии api/mafia.js и api/_mafiaEngine.js живут в ДВУХ репо
+// (symulador_jugadores — пульт игрока, ciudad-host — пульт ведущего) и должны быть ИДЕНТИЧНЫ.
 // ============================================================
 
 import * as M from "./_mafiaEngine.js";
@@ -192,7 +194,7 @@ export default async function handler(req, res) {
       const inputs0 = await getInputs(code);
       const to = String(body.to || "");
       if (!M.askTargets(g, pid, inputs0).includes(to)) r = { ok: false, error: "Этого игрока сейчас спросить нельзя" };
-      else await putInput(code, `ask:${g.circle}:${pid}`, { to, qid: String(body.qid || "").slice(0, 40) });
+      else await putInput(code, `ask:${g.circle}:${pid}`, { to, qid: String(body.qid || "").slice(0, 40), text: String(body.text || "").slice(0, 200) });
     } else if (action !== "state") r = { ok: false, error: "Неизвестное действие" };
 
     const inputs = await getInputs(code);
