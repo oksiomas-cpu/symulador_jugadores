@@ -1,5 +1,6 @@
 // ============================================================
-// «Мафия» — пульт ведущего (?mafia=host) и пульт игрока (?mafia).
+// «Мафия» — пульт игрока (?mafia). Пульт ведущего — в общем пульте ведущего (репо ciudad-host).
+// Игрок попадает сюда из обычного входа «живой игры» по коду комнаты.
 // Сервер: api/mafia.js · логика: api/_mafiaEngine.js · тексты: src/mafiaTexts.js
 // Опрос состояния раз в 2 секунды; после перезагрузки страницы пульт
 // возвращается в партию (код и ключ лежат на устройстве).
@@ -131,58 +132,24 @@ function ResultPublic({ result, players }) {
   );
 }
 
-// ---------- пробная партия: ты + боты, ведущий — тоже ты ----------
-async function startDemo(size, name) {
-  const d = await api({ action: "demo", size, name });
-  if (!d.ok) return d.error || "Не получилось";
-  save("mafia_host_v1", { code: d.code, hostKey: d.hostKey });
-  save("mafia_player_v1", { code: d.code, playerId: d.playerId, key: d.key, name: d.name });
-  window.location.assign(`${window.location.pathname}?mafia=demo`);
-  return "";
-}
-
-function DemoStart({ name }) {
-  const [size, setSize] = useState(5);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  return (
-    <Card style={{ borderColor: C.gold }}>
-      <H>Пробная партия без кода</H>
-      <div style={{ color: C.inkSoft, marginBottom: 8 }}>Ты играешь за себя, остальные — боты. Пульт ведущего — на том же экране, кнопкой сверху.</div>
-      <div style={{ display: "flex", gap: 8 }}>
-        {[3, 5, 7].map((n) => <button key={n} onClick={() => setSize(n)} style={{ ...chip, flex: 1, padding: "10px", fontSize: 16, background: size === n ? C.goldSoft : "#fff" }}>{n} игроков</button>)}
-      </div>
-      {err && <div style={{ color: C.raspberry, marginTop: 8 }}>{err}</div>}
-      <Btn kind="soft" disabled={busy} onClick={async () => { setBusy(true); const e = await startDemo(size, name); setErr(e); setBusy(false); }}>🎭 Начать пробную партию</Btn>
-    </Card>
-  );
-}
-
-export function MafiaDemo() {
-  const [tab, setTab] = useState("player");
-  const ok = load("mafia_host_v1") && load("mafia_player_v1");
-  const exit = () => { save("mafia_host_v1", null); save("mafia_player_v1", null); window.location.assign(`${window.location.pathname}?mafia`); };
-  if (!ok) { exit(); return null; }
-  const tb = (id, label) => <button onClick={() => setTab(id)} style={{ ...chip, flex: 1, padding: "10px", fontSize: 15, fontWeight: 700, background: tab === id ? C.raspberry : "#fff", color: tab === id ? "#fff" : C.ink }}>{label}</button>;
-  return (
-    <div>
-      <div style={{ position: "sticky", top: 0, zIndex: 10, background: C.creamDeep, borderBottom: `1px solid ${C.line}`, padding: "8px 14px", fontFamily: SERIF }}>
-        <div style={{ maxWidth: 560, margin: "0 auto", display: "flex", gap: 8, alignItems: "center" }}>
-          {tb("player", "👤 Я игрок")}{tb("host", "🎬 Я ведущий")}
-          <button onClick={exit} style={{ ...chip, padding: "10px" }}>✕</button>
-        </div>
-      </div>
-      {tab === "player" ? <MafiaPlayer key="p" /> : <MafiaHost key="h" />}
-    </div>
-  );
-}
-
 // ============================================================
 // ПУЛЬТ ИГРОКА
 // ============================================================
 export function MafiaPlayer() {
   const tg = typeof window !== "undefined" && window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
-  const [conn, setConn] = useState(() => load("mafia_player_v1"));
+  const [conn, setConn] = useState(() => {
+    // пробная партия: пульт ведущего открывает «мой пульт игрока» ссылкой с ключом
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get("code") && q.get("pid") && q.get("k")) {
+        const c = { code: q.get("code"), playerId: q.get("pid"), key: q.get("k"), name: "" };
+        save("mafia_player_v1", c);
+        window.history.replaceState(null, "", `${window.location.pathname}?mafia`);
+        return c;
+      }
+    } catch (e) { /* ничего */ }
+    return load("mafia_player_v1");
+  });
   const [view, setView] = useState(null);
   const [code, setCode] = useState(() => { try { return new URLSearchParams(window.location.search).get("code") || ""; } catch (e) { return ""; } });
   const [name, setName] = useState(() => { try { const n = new URLSearchParams(window.location.search).get("name"); if (n) return n; } catch (e) { /* ничего */ } return (load("mafia_player_v1") || {}).name || (tg && tg.first_name) || ""; });
@@ -259,7 +226,6 @@ export function MafiaPlayer() {
           {err && <div style={{ color: C.raspberry, marginTop: 8 }}>{err}</div>}
           <Btn onClick={join} disabled={busy}>Войти</Btn>
         </Card>
-        <DemoStart name={name} />
       </Page>
     );
   }
@@ -293,7 +259,7 @@ export function MafiaPlayer() {
   // ---- лобби
   if (view.stage === "lobby") return (
     <Page>{header}
-      <Card><H>Ты в комнате</H>Вошли: {players.map((p) => p.name).join(", ")} ({players.length})<br /><span style={{ color: C.inkSoft }}>Ждём ведущего.{load("mafia_host_v1") && load("mafia_host_v1").code === view.code ? " В пробной партии ведущий — ты: нажми «🎬 Я ведущий» сверху." : ""}</span></Card>
+      <Card><H>Ты в комнате</H>Вошли: {players.map((p) => p.name).join(", ")} ({players.length})<br /><span style={{ color: C.inkSoft }}>Ждём ведущего.</span></Card>
       <Btn kind="line" onClick={leave}>Выйти</Btn>
     </Page>
   );
@@ -369,7 +335,7 @@ export function MafiaPlayer() {
                   {QUESTION_TOPICS.map((t) => <button key={t.id} onClick={() => setTopic(t.id)} style={{ ...chip, background: topic === t.id ? C.goldSoft : "#fff" }}>{t.title}</button>)}
                 </div>
                 {topicObj && <div style={{ marginTop: 8 }}>
-                  {(topicObj.questions || []).map((q) => <Btn key={q.id} kind="line" disabled={!askTo} onClick={() => send({ action: "ask", to: askTo, qid: q.id })} style={{ textAlign: "left", fontWeight: 400 }}>{q.es}{q.ru ? <span style={{ color: C.inkSoft }}> · {q.ru}</span> : null}</Btn>)}
+                  {(topicObj.questions || []).map((q) => <Btn key={q.id} kind="line" disabled={!askTo} onClick={() => send({ action: "ask", to: askTo, qid: q.id, text: q.es })} style={{ textAlign: "left", fontWeight: 400 }}>{q.es}{q.ru ? <span style={{ color: C.inkSoft }}> · {q.ru}</span> : null}</Btn>)}
                 </div>}
               </>}
               {QUESTION_TOPICS.length === 0 && <Btn disabled={!askTo} onClick={() => send({ action: "ask", to: askTo, qid: "" })}>Спрашиваю (вопрос устно)</Btn>}
@@ -443,166 +409,6 @@ export function MafiaPlayer() {
   );
 
   return <Page>{header}<Card>Ждём ведущего…</Card></Page>;
-}
-
-// ============================================================
-// ПУЛЬТ ВЕДУЩЕГО
-// ============================================================
-export function MafiaHost() {
-  const [conn, setConn] = useState(() => load("mafia_host_v1"));
-  const [h, setH] = useState(null);
-  const [players, setPlayers] = useState([]);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function create() {
-    setBusy(true); setErr("");
-    const d = await api({ action: "create" });
-    setBusy(false);
-    if (!d.ok) { setErr(d.error); return; }
-    const c = { code: d.host.code, hostKey: d.hostKey };
-    save("mafia_host_v1", c); setConn(c); setH(d.host); setPlayers([]);
-  }
-  function exit() { save("mafia_host_v1", null); setConn(null); setH(null); }
-  async function cmdH(action, extra = {}) {
-    setBusy(true);
-    const d = await api({ action, code: conn.code, hostKey: conn.hostKey, ...extra });
-    setBusy(false);
-    if (d.host) { setH(d.host); setPlayers(d.players || []); }
-    setErr(d.ok ? "" : (d.error || ""));
-  }
-
-  useEffect(() => {
-    if (!conn) return;
-    let dead = false;
-    const tick = async () => {
-      const d = await api({ action: "state", code: conn.code, hostKey: conn.hostKey });
-      if (dead) return;
-      if (d.host) { setH(d.host); setPlayers(d.players || []); }
-      else if (/не найдена/.test(d.error || "")) exit();
-    };
-    tick();
-    const t = setInterval(tick, 2000);
-    return () => { dead = true; clearInterval(t); };
-  }, [conn && conn.code]);
-
-  if (!conn) return (
-    <Page>
-      <h1 style={{ fontSize: 30, margin: "10px 0 16px" }}>🎭 Мафия · ведущий</h1>
-      <Card><div style={{ marginBottom: 8 }}>Составы: 3, 5 или 7 игроков.</div><Btn onClick={create} disabled={busy}>Создать партию</Btn>{err && <div style={{ color: C.raspberry }}>{err}</div>}</Card>
-      <DemoStart name="" />
-    </Page>
-  );
-  if (!h) return <Page><Card>Загружаем партию {conn.code}…</Card></Page>;
-
-  const pl = h.stage === "lobby" ? players : h.players;
-  const nm = (id) => nameIn(pl, id);
-  const roleTag = (id) => h.roles[id] ? `${ROLE[h.roles[id]].icon} ${ROLE[h.roles[id]].name}` : "";
-  const ghost = (id) => (h.ghosts || []).includes(id);
-  const link = `${window.location.origin}/?mafia&code=${h.code}`;
-  const errBox = err ? <div style={{ color: C.raspberry, margin: "8px 0" }}>{err}</div> : null;
-
-  const top = (
-    <Card style={{ textAlign: "center" }}>
-      <div style={{ fontSize: 14, color: C.inkSoft }}>🎭 Мафия · код партии</div>
-      <div style={{ fontSize: 44, fontWeight: 700, letterSpacing: 6 }}>{h.code}</div>
-      <div style={{ fontSize: 14, color: C.inkSoft }}>
-        {h.stage === "lobby" ? "Лобби" : h.stage === "circle" ? `Круг ${h.circle}` : h.stage === "roles" ? "Ранжир" : h.stage === "action" ? `Действие ${h.actionNo}` : h.stage === "revote" ? "Переголосование" : h.stage === "result" ? `Итог действия ${h.actionNo}` : "Конец"}
-        {h.size ? ` · ${h.size} игроков · мафии нужно выбить ${h.mafiaNeeds}` : ""}
-      </div>
-    </Card>
-  );
-  const table = h.size > 0 && Object.keys(h.roles).length > 0 && (
-    <Card>
-      <H>Все роли и метки (видишь только ты)</H>
-      {h.players.map((p) => (
-        <div key={p.id} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", color: ghost(p.id) ? C.ghost : C.ink }}>
-          <span>{ghost(p.id) ? "👻 " : ""}<b>{p.name}</b> · {roleTag(p.id)}</span>
-          <span>💥{h.B[p.id]} 🔍{h.P[p.id]}</span>
-        </div>
-      ))}
-    </Card>
-  );
-
-  let body = null;
-  if (h.stage === "lobby") {
-    const n = pl.length;
-    body = <>
-      <Card>
-        <H>Игроки вошли: {n}</H>
-        <div style={{ fontSize: 15, marginBottom: 8 }}>Игроки входят по коду <b>{h.code}</b>: в тренажёре «живая игра» или по ссылке:</div>
-        <div style={{ fontSize: 13, color: C.inkSoft, wordBreak: "break-all", marginBottom: 6 }}>{link}</div>
-        <Btn kind="soft" onClick={() => { try { navigator.clipboard.writeText(link); setErr("Ссылка скопирована"); } catch (e) { /* нет доступа к буферу */ } }} style={{ marginBottom: 10 }}>📋 Скопировать ссылку для игроков</Btn>
-        {pl.map((p) => <div key={p.id} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0" }}><span>{p.name}</span><button onClick={() => cmdH("kick", { playerId: p.id })} style={chip}>✕ убрать</button></div>)}
-        {errBox}
-        <Btn onClick={() => cmdH("start")} disabled={busy || ![3, 5, 7].includes(n)}>{[3, 5, 7].includes(n) ? "Начать · круг 1 (визитки)" : "Нужно 3, 5 или 7 игроков"}</Btn>
-      </Card>
-    </>;
-  } else if (h.stage === "circle") {
-    const sp = h.order[h.speakerIdx];
-    body = <>
-      <Card>
-        <H>Круг {h.circle} · очередь</H>
-        <Queue order={h.order} idx={h.speakerIdx} players={h.players.map((p) => ({ ...p, ghost: ghost(p.id) }))} />
-        <div style={{ marginTop: 10, fontSize: 18, fontWeight: 700 }}>{h.circleDone ? "Все выступили." : `Говорит: ${nm(sp)}${h.roles[sp] ? ` (${roleTag(sp)})` : ""}`}</div>
-        {Object.keys(h.asks).length > 0 && <div style={{ marginTop: 10 }}>{Object.keys(h.asks).map((a) => {
-          const f = findQ(h.asks[a].qid);
-          return <div key={a} style={{ fontSize: 15 }}>❓ {nm(a)} → {nm(h.asks[a].to)}{f ? `: ${f.q.es}` : " (устно)"}</div>;
-        })}</div>}
-        {errBox}
-        {!h.circleDone && <Btn onClick={() => cmdH("next")} disabled={busy}>Следующий ▶</Btn>}
-        {h.circleDone && h.circle === 1 && <Btn onClick={() => cmdH("deal")} disabled={busy}>🎲 Ранжир — раздать роли</Btn>}
-        {h.circleDone && h.circle >= 2 && <Btn onClick={() => cmdH("act_start")} disabled={busy}>Действие {h.actionNo + 1} ▶</Btn>}
-      </Card>
-    </>;
-  } else if (h.stage === "roles") {
-    body = <Card><H>Роли разосланы на пульты</H><div>Каждый видит только свою роль.</div><Btn onClick={() => cmdH("circle")} disabled={busy}>Круг 2 · «я не мафия» ▶</Btn></Card>;
-  } else if (h.stage === "action" || h.stage === "revote") {
-    const live = h.alive;
-    const done = live.length - h.pending.length;
-    body = <Card>
-      <H>{h.stage === "action" ? `Действие ${h.actionNo}` : "Переголосование"} · нажали {done} из {live.length}</H>
-      {h.stage === "revote" && <div style={{ marginBottom: 8 }}>Лидеры поровну: <b>{h.revote.candidates.map(nm).join(", ")}</b> — каждый говорит одну фразу в защиту.</div>}
-      {live.map((id) => {
-        const a = h.acts[id];
-        return <div key={id} style={{ padding: "4px 0", fontSize: 15 }}>
-          {h.pending.includes(id) ? "⏳" : "✅"} <b>{nm(id)}</b> {roleTag(id)}
-          {a && <span style={{ color: C.inkSoft }}> · {a.vote ? `голос: ${nm(a.vote)} · ` : ""}{h.roles[id] === "civil" ? `считает мафией: ${nm(a.target)}` : `ход: ${nm(a.target)}`}</span>}
-          {h.stage === "revote" && h.revotes[id] && <span style={{ color: C.inkSoft }}> · переголос: {nm(h.revotes[id])}</span>}
-        </div>;
-      })}
-      {(h.ghosts || []).length > 0 && h.stage === "action" && <div style={{ marginTop: 6, color: C.ghost, fontSize: 14 }}>Фантомы: {h.ghosts.map((id) => `${nm(id)}${h.ghostPressed[id] ? " ✓" : ""}`).join(", ")}</div>}
-      {errBox}
-      <Btn kind="ok" onClick={() => cmdH(h.stage === "action" ? "close" : "close_revote")} disabled={busy || h.pending.length > 0}>Подсчитать итог</Btn>
-      <Btn kind="line" onClick={() => cmdH(h.stage === "action" ? "close" : "close_revote", { force: true })} disabled={busy}>Закрыть принудительно (обрыв связи)</Btn>
-    </Card>;
-  } else if (h.stage === "result" || h.stage === "end") {
-    const last = h.history[h.history.length - 1];
-    body = <>
-      {h.stage === "end" && <Card style={{ textAlign: "center" }}><div style={{ fontSize: 26, fontWeight: 700 }}>{h.end.winner === "mafia" ? "🔫 Победила мафия" : "🏙 Победил город"}</div><div style={{ color: C.inkSoft }}>{h.end.reason}</div></Card>}
-      <Card>
-        <H>Объяви всем</H>
-        <div style={{ fontSize: 17, lineHeight: 1.6 }}>
-          {!h.result.voteHeld ? "Голосования не было." : h.result.cityChoice ? <>Город выбрал: <b>{nm(h.result.cityChoice)}</b></> : "Большинства нет — метки нет."}
-          {h.result.eliminated.map((e) => <div key={e.id}>👻 Выбывает <b>{e.name}</b> — {ROLE[e.role].name}</div>)}
-          {!h.result.eliminated.length && <div>Никто не выбыл.</div>}
-        </div>
-      </Card>
-      {last && <Card><H>Что произошло (только для тебя)</H><HistoryList history={[last]} players={h.players} roles={h.roles} /></Card>}
-      {h.stage === "result" && <Btn onClick={() => cmdH("circle")} disabled={busy}>Круг {h.circle + 1} ▶</Btn>}
-      {h.stage === "end" && <Card><H>Вся история</H><HistoryList history={h.history} players={h.players} roles={h.roles} /></Card>}
-      {h.stage === "end" && <Btn onClick={() => { exit(); }}>Новая партия</Btn>}
-    </>;
-  }
-
-  return (
-    <Page>
-      {top}
-      {body}
-      {h.stage !== "lobby" && table}
-      <Btn kind="line" onClick={() => { if (window.confirm("Выйти из партии на этом устройстве?")) exit(); }} style={{ marginTop: 24 }}>Выйти из партии</Btn>
-    </Page>
-  );
 }
 
 const inp = { width: "100%", boxSizing: "border-box", padding: "12px 14px", fontSize: 17, borderRadius: 10, border: `1.5px solid ${C.line}`, fontFamily: SERIF, marginBottom: 10, background: "#fff" };
