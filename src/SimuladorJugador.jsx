@@ -1725,6 +1725,21 @@ function LiveGame({ onHome }) {
       const resp = await fetch("/api/game", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await resp.json();
       if (d.ok) { const c = { code, playerId: d.playerId, name, mode: modeIn }; setConn(c); saveConn(c); setGame(d.game); }
+      else if (/не найдена/.test(d.error || "")) {
+        // Может, это код «Мафии»? Тогда переводим в её пульт игрока с тем же кодом и именем.
+        let isMafia = false;
+        try {
+          const m = await fetch("/api/mafia", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "state", code }) }).then((r) => r.json());
+          isMafia = !/не найдена/.test(m.error || "") && !/не подключена/.test(m.error || "");
+        } catch (e) { /* нет «Мафии» — обычная ошибка */ }
+        if (isMafia) {
+          const q = new URLSearchParams(window.location.search);
+          q.set("mafia", ""); q.set("code", code); q.set("name", name);
+          window.location.assign(`${window.location.pathname}?${q.toString()}`);
+          return;
+        }
+        setJoinErr(d.error);
+      }
       else setJoinErr(d.error || "Не получилось войти");
     } catch (e) { setJoinErr("Сеть недоступна, попробуй ещё раз"); }
     setJoinBusy(false);
