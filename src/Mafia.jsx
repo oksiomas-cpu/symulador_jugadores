@@ -6,7 +6,7 @@
 // возвращается в партию (код и ключ лежат на устройстве).
 // ============================================================
 import React, { useEffect, useRef, useState } from "react";
-import { VISITKA, SPEECHES, GHOST_PHRASES, QUESTION_TOPICS, ROLE_HINTS } from "./mafiaTexts.js";
+import { VISITKA, SPEECHES, GHOST_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS } from "./mafiaTexts.js";
 
 const C = {
   cream: "#FAF3E6", creamDeep: "#F3E8D2", card: "#FFFFFF",
@@ -50,9 +50,17 @@ function Btn({ children, onClick, disabled, kind = "main", style }) {
   return <button onClick={onClick} disabled={disabled} style={{ background: disabled ? "#D8CBB4" : bg, color: disabled ? "#fff" : color, border: kind === "line" ? `1.5px solid ${C.line}` : "none", borderRadius: 12, padding: "13px 16px", fontSize: 16, fontWeight: 700, fontFamily: SERIF, cursor: disabled ? "default" : "pointer", width: "100%", marginTop: 8, ...style }}>{children}</button>;
 }
 const Empty = () => <div style={{ color: C.inkSoft, fontStyle: "italic" }}>Текст появится позже.</div>;
+// {муж.|жен.} → «муж./жен.», пока в пульте нет выбора рода
+const g = (t) => String(t).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, "$1/$2");
 const List = ({ items }) => items && items.length
-  ? <div>{items.map((t, i) => <div key={i} style={{ padding: "8px 0", borderBottom: i < items.length - 1 ? `1px dashed ${C.line}` : "none" }}>{t}</div>)}</div>
+  ? <div>{items.map((t, i) => <div key={i} style={{ padding: "8px 0", borderBottom: i < items.length - 1 ? `1px dashed ${C.line}` : "none" }}>
+      {typeof t === "string" ? g(t) : <>
+        <div style={{ fontWeight: 600 }}>{g(t.es)}</div>
+        {t.ru && <div style={{ color: C.inkSoft, fontSize: 14 }}>{t.ru}</div>}
+      </>}
+    </div>)}</div>
   : <Empty />;
+const Sub = ({ children }) => <div style={{ marginTop: 14, marginBottom: 2, fontWeight: 700, color: C.goldDeep }}>{children}</div>;
 
 // Карточки игроков
 function Cards({ players, allowed, picked, onPick, dim = [] }) {
@@ -357,6 +365,7 @@ export function MafiaPlayer() {
         <div style={{ fontSize: 56 }}>{ROLE[role].icon}</div>
         <div style={{ fontSize: 28, fontWeight: 700, color: ROLE[role].color }}>{ROLE[role].name}</div>
         <div style={{ marginTop: 10, color: C.inkSoft }}>{ROLE_HINTS[role]}</div>
+        <div style={{ marginTop: 8, color: C.inkSoft, fontSize: 14 }}>{MARKS_HINT}</div>
         <div style={{ marginTop: 10, fontSize: 14, color: C.inkSoft }}>Роль видишь только ты. Мафия побеждает, если выбьет {NEEDS[view.size]} из {view.size}.</div>
       </Card>
     </Page>
@@ -386,13 +395,28 @@ export function MafiaPlayer() {
               {f ? <>
                 <div style={{ fontSize: 18, fontWeight: 700 }}>{f.q.es}</div>
                 {f.q.ru && <div style={{ color: C.inkSoft }}>{f.q.ru}</div>}
-                <div style={{ marginTop: 10 }}><b>✅ Правда:</b><List items={f.q.truth} /></div>
-                <div style={{ marginTop: 10 }}><b>🎭 Ложь:</b><List items={f.q.lie} /></div>
+                <div style={{ marginTop: 6, fontSize: 14, color: C.inkSoft }}>Отвечай сразу — правду или ложь, решаешь ты.</div>
+                <div style={{ marginTop: 10 }}><b>Sí…</b><List items={f.q.si} /></div>
+                <div style={{ marginTop: 10 }}><b>No…</b><List items={f.q.no} /></div>
               </> : <div>Вопрос — устно. Отвечай правду или ложь.</div>}
             </Card>
           );
         })}
-        <Card><H>{title}</H><List items={speech} /></Card>
+        {view.circle >= 3 && !me.ghost ? (
+          <Card><H>{title}</H>
+            <div style={{ color: C.inkSoft, fontSize: 14 }}>Защити себя, поддержи другого или обвини — одно или вместе.</div>
+            <Sub>Три хода</Sub><List items={MOVES} />
+            <Sub>Причины для поддержки (после porque …)</Sub><List items={REASONS_SUPPORT} />
+            <Sub>Причины для обвинения (после porque …)</Sub><List items={REASONS_ACCUSE} />
+            <Sub>О своих метках — можно сказать, можно промолчать</Sub><List items={ABOUT_MARKS} />
+            <Sub>Твои фразы</Sub><List items={speech} />
+          </Card>
+        ) : (
+          <Card><H>{title}</H>
+            {me.ghost && view.circle >= 2 && <div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 6 }}>{GHOST_HINT}</div>}
+            <List items={speech} />
+          </Card>
+        )}
         {myTurn && view.circle >= 2 && (
           <Card style={{ borderColor: C.raspberry }}>
             <H>Задай вопрос</H>
