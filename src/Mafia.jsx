@@ -6,7 +6,7 @@
 // возвращается в партию (код и ключ лежат на устройстве).
 // ============================================================
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Art, Avatar, Marks, Seat } from "./mafia-ui.jsx";
+import { Art, Avatar, Marks, Seat, playerIdentity } from "./mafia-ui.jsx";
 import { VISITKA, SPEECHES, GHOST_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE } from "./mafiaTexts.js";
 
 const C = {
@@ -91,7 +91,7 @@ function GameCards({ players, roster, allowed, picked, onPick, mark, locked }) {
     <div className="mf-seats" style={{ opacity: locked ? 0.6 : 1 }}>
       {players.map((p) => (
         <div className="mf-player-choice" key={p.id}>
-          <Seat name={p.name} seat={roster.findIndex((member) => member.id === p.id)} ghost={p.ghost}
+          <Seat name={p.name} identity={playerIdentity(p, roster.findIndex((member) => member.id === p.id))} ghost={p.ghost}
             selected={picked === p.id} disabled={locked || !allowed.includes(p.id)} onClick={() => onPick(p.id)} />
           {picked === p.id && artForMark[mark] && <span className="mf-seat-mark"><Art name={artForMark[mark]} size={26} /></span>}
         </div>
@@ -115,7 +115,7 @@ function Queue({ order, idx, players, meId }) {
       const seat = players.findIndex((p) => p.id === id);
       const p = players[seat];
       return <Seat key={id} name={`${i + 1}. ${p?.name || "?"}${id === meId ? " (ты)" : ""}`}
-        seat={seat} ghost={p?.ghost} current={i === idx} />;
+        identity={playerIdentity(p, seat)} ghost={p?.ghost} current={i === idx} />;
     })}
   </div>;
 }
@@ -152,11 +152,12 @@ function HistoryList({ history, players, roles }) {
 const VoteCount = ({ count, players, label }) => count && Object.keys(count).length
   ? <div style={{ fontSize: 15, color: C.inkSoft, marginTop: 5 }}>
       <b>{label}</b>
-      {Object.keys(count).sort((a, b) => count[b] - count[a]).map((pid) => (
-        <div className="mf-vote-row" key={pid}>
-          <Avatar seat={players.findIndex((p) => p.id === pid)} />{nameIn(players, pid)}<b>{count[pid]}</b>
-        </div>
-      ))}
+      {Object.keys(count).sort((a, b) => count[b] - count[a]).map((pid) => {
+        const seat = players.findIndex((p) => p.id === pid);
+        return <div className="mf-vote-row" key={pid}>
+          <Avatar identity={playerIdentity(players[seat], seat)} />{nameIn(players, pid)}<b>{count[pid]}</b>
+        </div>;
+      })}
     </div>
   : null;
 function ResultPublic({ result, players }) {
@@ -247,7 +248,7 @@ function MafiaPlayerInner({ gender, setGender }) {
     if (!conn) return;
     let dead = false;
     const tick = async () => {
-      const d = await api({ action: "state", code: conn.code, playerId: conn.playerId, key: conn.key });
+      const d = await api({ action: "state", code: conn.code, playerId: conn.playerId, key: conn.key, portraitGender: gender });
       if (dead) return;
       if (d.ok) setView(d.view);
       else if (d.gone || /не найдена/.test(d.error || "")) leave();
@@ -255,7 +256,7 @@ function MafiaPlayerInner({ gender, setGender }) {
     tick();
     const t = setInterval(tick, 2000);
     return () => { dead = true; clearInterval(t); };
-  }, [conn && conn.code, conn && conn.playerId]);
+  }, [conn && conn.code, conn && conn.playerId, gender]);
 
   // новый этап → сброс выбора
   useEffect(() => {
@@ -290,7 +291,9 @@ function MafiaPlayerInner({ gender, setGender }) {
   if (!view) return <Page><Card>Подключаемся к партии {conn.code}…</Card></Page>;
 
   const me = view.me || {};
-  const players = view.players || [];
+  const players = (view.players || []).map((p) =>
+    p.id === me.id && gender ? { ...p, portraitGender: gender } : p
+  );
   const role = me.role;
   const speakerId = view.order ? view.order[view.speakerIdx] : null;
   const myTurn = view.stage === "circle" && speakerId === me.id;
@@ -328,7 +331,7 @@ function MafiaPlayerInner({ gender, setGender }) {
     <Page>{header}
       <Card><H>Ты в комнате</H>Вошли: {players.length}
         <div className={`mf-seats mf-table-strip${players.length === 7 ? " mf-table-strip-seven" : ""}`}>
-          {players.map((p, seat) => <Seat key={p.id} name={p.id === me.id ? `${p.name} (ты)` : p.name} seat={seat} />)}
+          {players.map((p, seat) => <Seat key={p.id} name={p.id === me.id ? `${p.name} (ты)` : p.name} identity={playerIdentity(p, seat)} />)}
         </div><span style={{ color: C.inkSoft }}>Ждём ведущего.</span></Card>
       <GenderPick gender={gender} setGender={setGender} />
       <Btn kind="line" onClick={leave}>Выйти</Btn>
