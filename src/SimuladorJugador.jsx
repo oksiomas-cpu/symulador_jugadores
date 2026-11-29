@@ -3079,6 +3079,8 @@ function LevelPicker({ acc, status, onPick, onLive, onLibro, onDiccionario, onKu
           <div className="ci-stack">
             <CompactEntry title="Пульт игрока" subtitle="Живая игра" symbol="▷" action={acc.live ? "ABRIR" : "Закрыто"}
               onClick={gate(acc.live, "Пульт игрока", onLive)} />
+            <CompactEntry title="Мафия · тренировка" subtitle="Играешь с ботами: выбери роль" symbol="♠" action={acc.live ? "ABRIR" : "Закрыто"}
+              onClick={gate(acc.live, "Мафия · тренировка", () => { window.location.search = "?mafia=train"; })} />
             {GAME_ENTRIES.map(({ pack, art, title, subtitle }) => (
               <CompactEntry key={pack.id} title={title} subtitle={subtitle} art={`/ui/game-card-${art}.webp`}
                 action={acc[pack.id] ? "ABRIR" : "Закрыто"} onClick={gate(acc[pack.id], `Nivel ${pack.num}`, () => onPick(pack))} />
