@@ -209,6 +209,9 @@ function HistoryList({ history, players, roles }) {
   );
 }
 
+const VoteCount = ({ count, players, label }) => count && Object.keys(count).length
+  ? <div style={{ fontSize: 16, color: C.inkSoft, marginTop: 4 }}>{label}: {Object.keys(count).sort((a, b) => count[b] - count[a]).map((pid) => `${nameIn(players, pid)} — ${count[pid]}`).join(" · ")}</div>
+  : null;
 function ResultPublic({ result, players }) {
   if (!result) return null;
   return (
@@ -219,7 +222,8 @@ function ResultPublic({ result, players }) {
           : result.cityChoice ? <>🗳 Город выбрал: <b>{nameIn(players, result.cityChoice)}</b></>
           : result.tie ? "🗳 После переголосования снова поровну — метки нет."
           : "🗳 Большинства нет — метки нет."}
-        <br />
+        <VoteCount count={result.voteCount} players={players} label="Голоса против" />
+        <VoteCount count={result.revoteCount} players={players} label="Переголосование" />
         {result.eliminated.length
           ? result.eliminated.map((e) => <div key={e.id}>👻 Выбывает <b>{e.name}</b> — {ROLE[e.role].icon} {ROLE[e.role].name}</div>)
           : "Никто не выбыл."}
@@ -327,6 +331,11 @@ function MafiaPlayerInner({ gender, setGender }) {
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Твоё имя" style={inp} />
           {err && <div style={{ color: C.raspberry, marginTop: 8 }}>{err}</div>}
           <Btn onClick={join} disabled={busy}>Войти</Btn>
+        </Card>
+        <Card>
+          <H>Тренировка с ботами</H>
+          <div style={{ color: C.inkSoft, marginBottom: 6 }}>Сыграй партию одна или один против ботов: выбери роль, задавай вопросы, отвечай и ищи мафию.</div>
+          <Btn kind="ok" onClick={() => { window.location.search = "?mafia=train"; }}>🎯 Тренироваться</Btn>
         </Card>
       </Page>
     );

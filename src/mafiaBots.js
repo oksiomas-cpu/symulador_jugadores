@@ -1,0 +1,312 @@
+// ============================================================
+// «Мафия» · ТРЕНИРОВКА С БОТАМИ — логика ботов (без интерфейса).
+// Решение Оксаны 29.11.2026: игрок один, за столом боты; круги как в игре.
+// Боты говорят фразами из mafiaTexts.js, спрашивают друг друга и игрока,
+// отвечают по тому, что реально было в партии: честные — правду, мафия — врёт.
+// Голосуют не наугад: против того, кто ведёт себя подозрительно.
+// Движок — общий: api/_mafiaEngine.js. Проверка: scripts/test-mafia-train.mjs.
+// ============================================================
+import * as M from "../api/_mafiaEngine.js";
+import { SPEECHES, REASONS_SUPPORT, REASONS_ACCUSE, QUESTION_TOPICS, ABOUT_MARKS } from "./mafiaTexts.js";
+
+export const BOTS = [
+  { name: "Ana", g: "f" }, { name: "Luis", g: "m" }, { name: "Carmen", g: "f" },
+  { name: "Diego", g: "m" }, { name: "Lucía", g: "f" }, { name: "Pablo", g: "m" },
+];
+export const ME = "me";
+
+export const genderize = (t, gen) => String(t).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (_, m, f) => gen === "f" ? f : gen === "m" ? m : `${m}/${f}`);
+const pick = (arr, rng) => arr[Math.floor(rng() * arr.length)];
+
+// Вопросы тренировки: без «…» в самом вопросе (имя третьего игрока не подставляем)
+export const TRAIN_TOPICS = QUESTION_TOPICS.map((t) => ({ ...t, questions: t.questions.filter((q) => !q.es.includes("…")) }));
+const ALL_Q = {};
+TRAIN_TOPICS.forEach((t) => t.questions.forEach((q) => { ALL_Q[q.id] = { ...q, topic: t.id }; }));
+export const findQ = (id) => ALL_Q[id] || null;
+
+// ---------- новая тренировка ----------
+export function newTraining({ size = 5, role = "civil", gender = null, name = "Tú" }, rng = Math.random) {
+  const bots = BOTS.slice(0, size - 1).map((b, i) => ({ id: `b${i}`, name: b.name, g: b.g }));
+  const players = [{ id: ME, name }, ...bots.map((b) => ({ id: b.id, name: b.name }))];
+  const g = M.newGame("TRAIN", "train");
+  M.startGame(g, players, rng);
+  const T = {
+    g, rng, role, gender,
+    gen: { [ME]: gender, ...Object.fromEntries(bots.map((b) => [b.id, b.g])) },
+    names: Object.fromEntries(players.map((p) => [p.id, p.name])),
+    bots: bots.map((b) => b.id),
+    sus: {},          // sus[bot][pid] — насколько бот подозревает игрока
+    accused: {},      // accused[a][b] = сколько раз a обвинял b
+    lies: [],         // журнал лжи мафии — для разбора в конце
+    feed: [],         // лента текущего круга
+    answered: [],     // кого уже спрашивали в этом круге
+    myGuesses: [],
+  };
+  T.bots.forEach((b) => { T.sus[b] = {}; players.forEach((p) => { if (p.id !== b) T.sus[b][p.id] = rng() * 0.4; }); });
+  return T;
+}
+
+// Ранжир: роли по движку, игроку — выбранная роль
+export function dealRoles(T) {
+  const g = T.g;
+  M.deal(g, T.rng);
+  const mine = g.roles[ME];
+  const other = Object.keys(g.roles).find((p) => g.roles[p] === T.role);
+  if (mine !== T.role && other) { g.roles[other] = mine; g.roles[ME] = T.role; }
+}
+
+const nm = (T, pid) => T.names[pid];
+const isGhost = (T, pid) => T.g.ghosts.includes(pid);
+const roleOf = (T, pid) => T.g.roles[pid];
+const fill = (T, text, names, speaker) => {
+  let i = 0;
+  const out = String(text).replace(/…/g, () => (names[i++] !== undefined ? names[i - 1] : "…"))
+    .replace(/([^…\s]) ([.,:])/g, "$1$2"); // «es Ana .» → «es Ana.»; у «…» пробел остаётся
+  return genderize(out, T.gen[speaker]);
+};
+export const ruFill = (ru, names) => { let i = 0; return String(ru || "").replace(/…/g, () => (names[i++] !== undefined ? names[i - 1] : "…")); };
+
+// ---------- что бот знает о себе (по истории партии) ----------
+function facts(T, pid) {
+  const g = T.g, h = g.history;
+  const shotEver = h.some((x) => x.shot === pid);
+  const savedEver = h.some((x) => x.shot === pid && x.protect === pid);
+  const detSusp = h.some((x) => x.susp === pid && x.dP[pid]);
+  const last = h[h.length - 1];
+  return { B: g.B[pid] || 0, P: g.P[pid] || 0, shotEver, savedEver, detSusp, lastVote: last && last.votes ? last.votes[pid] : null };
+}
+// самый подозрительный для бота (живые, не он сам)
+function topSuspect(T, b) {
+  const live = M.alive(T.g).filter((x) => x !== b);
+  if (!live.length) return { pid: null, score: 0 };
+  let best = live[0];
+  live.forEach((x) => { if ((T.sus[b][x] || 0) > (T.sus[b][best] || 0)) best = x; });
+  return { pid: best, score: T.sus[b][best] || 0 };
+}
+// мафия выбирает козла отпущения: того, кого больше всех подозревают честные, иначе — кто обвинял её
+function scapegoat(T, maf) {
+  const live = M.alive(T.g).filter((x) => x !== maf);
+  let best = live[0], bestS = -1;
+  live.forEach((x) => {
+    const s = T.bots.filter((b) => b !== maf && !isGhost(T, b)).reduce((a, b) => a + (T.sus[b][x] || 0), 0)
+      + 1.5 * ((T.accused[x] || {})[maf] || 0);
+    if (s > bestS) { bestS = s; best = x; }
+  });
+  return best;
+}
+const THR = 1.2;
+
+// ---------- реакции на сказанное ----------
+function onAccuse(T, who, target) {
+  T.accused[who] = T.accused[who] || {};
+  T.accused[who][target] = (T.accused[who][target] || 0) + 1;
+  T.bots.forEach((b) => {
+    if (b === who) return;
+    if (b === target) { if (roleOf(T, b) !== "mafia") T.sus[b][who] += 2; return; }
+    T.sus[b][target] = (T.sus[b][target] || 0) + 0.8;
+    T.sus[b][who] = (T.sus[b][who] || 0) + 0.3; // кто обвиняет — тоже на виду
+  });
+}
+function onSupport(T, who, target) {
+  T.bots.forEach((b) => { if (b !== who && b !== target && T.sus[b][target] !== undefined) T.sus[b][target] = Math.max(0, T.sus[b][target] - 0.4); });
+}
+// «Я знаю, кто мафия: X» — если X сам честный бот, он точно знает, что это ложь
+function onKnowClaim(T, who, target) {
+  T.bots.forEach((b) => {
+    if (b === who) return;
+    if (b === target && roleOf(T, b) !== "mafia") T.sus[b][who] += 3;
+    else if (T.sus[b][target] !== undefined) T.sus[b][target] += 0.6;
+  });
+}
+
+// ---------- выступление бота ----------
+const BOT_VISIT = [
+  (n) => ({ es: `Hola, me llamo ${n}. Soy de Sevilla y vivo en Madrid.`, ru: `Привет, меня зовут ${n}. Я из Севильи, живу в Мадриде.` }),
+  (n) => ({ es: `Soy ${n}. Estoy aquí porque quiero hablar español.`, ru: `Я ${n}. Я здесь, потому что хочу говорить по-испански.` }),
+  (n) => ({ es: `Me llamo ${n}. Me gusta el cine, pero no me gusta perder.`, ru: `Меня зовут ${n}. Мне нравится кино, но не нравится проигрывать.` }),
+  (n) => ({ es: `Soy de Valencia. En mi ciudad hay playa y paella.`, ru: `Я из Валенсии. В моём городе есть пляж и паэлья.` }),
+];
+export function botSpeech(T, b) {
+  const g = T.g, rng = T.rng, role = roleOf(T, b);
+  if (g.circle === 1) return pick(BOT_VISIT, rng)(nm(T, b));
+  if (isGhost(T, b)) {
+    const t = topSuspect(T, b);
+    if (t.pid && t.score >= THR) { onAccuse(T, b, t.pid); return { es: `Desde fuera veo mejor. Creo que ${nm(T, t.pid)} es de la mafia.`, ru: `Со стороны мне виднее. Думаю, ${nm(T, t.pid)} — мафия.` }; }
+    return { es: "Ahora soy un fantasma, pero todavía puedo hablar.", ru: "Теперь я фантом, но ещё могу говорить." };
+  }
+  if (g.circle === 2) {
+    const ph = pick(SPEECHES[role][2], rng);
+    return { es: fill(T, ph.es, [], b), ru: ph.ru };
+  }
+  // круг 3+: обвинить / поддержать / защитить себя
+  const me = facts(T, b);
+  let target = null, accuse = false;
+  if (role === "mafia") {
+    target = scapegoat(T, b); accuse = rng() < 0.75;
+    if (!accuse) { const live = M.alive(g).filter((x) => x !== b && x !== target); target = live.length ? pick(live, rng) : target; }
+  } else {
+    const t = topSuspect(T, b);
+    if (t.pid && t.score >= THR) { target = t.pid; accuse = true; }
+    else if (me.P > 0 && rng() < 0.6) {
+      const k = ABOUT_MARKS.find((x) => x.id === "K3");
+      return { es: fill(T, k.es, [], b), ru: k.ru };
+    } else { const live = M.alive(g).filter((x) => x !== b); target = pick(live, rng); accuse = false; }
+  }
+  if (accuse) {
+    onAccuse(T, b, target);
+    if (role === "mafia") T.lies.push({ who: b, text: `обвинил(а) ${nm(T, target)}, хотя мафия — он(а) сам(а)` });
+    const r = pick(REASONS_ACCUSE.filter((x) => !x.es.includes("…")), rng);
+    return { es: `Creo que ${nm(T, target)} es de la mafia, porque ${r.es}`, ru: `Думаю, ${nm(T, target)} — мафия, потому что ${r.ru}` };
+  }
+  onSupport(T, b, target);
+  const r = pick(REASONS_SUPPORT, rng);
+  return { es: `Creo que ${nm(T, target)} no es de la mafia, porque ${r.es}`, ru: `Думаю, ${nm(T, target)} не мафия, потому что ${r.ru}` };
+}
+
+// ---------- вопросы ----------
+export function askTargetsFor(T, asker) {
+  const others = T.g.players.map((p) => p.id).filter((x) => x !== asker);
+  const fresh = others.filter((x) => !T.answered.includes(x));
+  return fresh.length ? fresh : others;
+}
+export function questionsFor(T, target) {
+  return isGhost(T, target) ? TRAIN_TOPICS.filter((t) => t.id === "fantasma") : TRAIN_TOPICS.filter((t) => t.id !== "fantasma");
+}
+export function botAsk(T, b) {
+  const target = pick(askTargetsFor(T, b), T.rng);
+  const topics = questionsFor(T, target);
+  const q = pick(pick(topics, T.rng).questions, T.rng);
+  return { to: target, qid: q.id };
+}
+
+// Ответ бота: { side: "si"|"no", es, lie }
+export function botAnswer(T, b, qid, asker) {
+  const q = findQ(qid), role = roleOf(T, b), maf = role === "mafia", rng = T.rng;
+  const f = facts(T, b), A = nm(T, asker);
+  const say = (side, i = 0, names = [], lie = false) => {
+    const arr = side === "si" ? q.si : q.no;
+    const text = fill(T, arr[Math.min(i, arr.length - 1)], names, b);
+    if (lie) T.lies.push({ who: b, text: `на «${q.es}» ответил(а): «${text}»` });
+    return { side, es: text, lie };
+  };
+  const ts = topSuspect(T, b);
+  switch (qid) {
+    case "rol1": return maf ? say("no", 0, [], true) : say("no", rng() < 0.5 ? 0 : 1);
+    case "rol2": return maf ? say("no", 0, [], true) : role === "civil" ? say("no", 0) : say("si", rng() < 0.5 ? 0 : 1);
+    case "rol3": return maf ? say("si", 0, [], true) : role === "civil" && rng() < 0.5 ? say("si", 0) : say("no", 1);
+    case "rol4": return say(rng() < 0.5 ? "si" : "no", 0);
+    case "rol5": {
+      if (maf) { const s = scapegoat(T, b); onKnowClaim(T, b, s); return say("si", 0, [nm(T, s)], true); }
+      if (ts.pid && ts.score >= THR + 0.8) { onKnowClaim(T, b, ts.pid); return say("si", 0, [nm(T, ts.pid)]); }
+      return say("no", 0);
+    }
+    case "mar1": {
+      if (f.B + f.P === 0) return say("no", 0);
+      if (maf) return say("no", 0, [], true);
+      return f.P > 0 ? say("si", 0) : say("si", 1);
+    }
+    case "mar2": return f.savedEver ? say("si", 1) : f.B > 0 ? say("si", 0) : say("no", 0);
+    case "mar3": return f.savedEver ? say("si", 0) : say("no", 1);
+    case "mar4": return f.B >= 1 && f.B + f.P >= 2 ? (maf ? say("no", 0, [], true) : say("si", 0)) : say("no", 0);
+    case "mar5": return f.detSusp ? (maf ? say("no", 0, [], true) : say("si", 0)) : say("no", 0);
+    case "vot1": {
+      const willVote = maf ? scapegoat(T, b) : ts.pid;
+      if (willVote === asker) return maf ? say("no", 0, [], true) : say("si", 0);
+      return say("no", 0);
+    }
+    case "vot2": {
+      if (!f.lastVote) return say("no", 0);
+      if (f.lastVote === asker) return maf ? say("no", 0, [], true) : say("si", 0);
+      return say("no", 0);
+    }
+    case "vot3": return maf ? say("si", 0) : (T.sus[b][asker] || 0) < THR ? say("si", 0) : say("no", 0);
+    case "vot4": {
+      if (maf) return say("si", 0, [nm(T, scapegoat(T, b))]);
+      return ts.pid && ts.score >= THR ? say("si", 0, [nm(T, ts.pid)]) : say("no", 0);
+    }
+    case "vot5": return say(rng() < 0.3 ? "si" : "no", 0);
+    case "opi3": return maf || (T.sus[b][asker] || 0) < THR ? say("si", 0) : say("no", 0);
+    case "opi4": {
+      if (maf) { const s = scapegoat(T, b); onAccuse(T, b, s); return say("si", 0, [nm(T, s)], true); }
+      return ts.pid && ts.score >= THR ? say("si", 0, [nm(T, ts.pid)]) : say("no", 0);
+    }
+    case "opi5": {
+      const did = ((T.accused[b] || {})[asker] || 0) > 0;
+      if (did) return maf ? say("no", 0, [], true) : say("si", 0);
+      return say("no", 0);
+    }
+    case "est1": return f.B + f.P >= 2 ? (maf ? say("si", 0, [], true) : say("no", 0)) : say("si", 0);
+    case "est2": return say(rng() < 0.8 ? "si" : "no", 0);
+    case "est3": return maf ? say("no", 0, [], true) : role === "civil" ? say("no", 0) : say("si", 0);
+    case "est4": return say(rng() < 0.2 ? "si" : "no", 0);
+    case "est5": return say(rng() < 0.5 ? "si" : "no", 0);
+    case "fan1": return say("no", 0);
+    case "fan2": return ts.pid && ts.score >= THR ? say("si", 0, [nm(T, ts.pid), "habla demasiado"]) : say("no", 0);
+    case "fan3": return f.savedEver ? say("si", 0) : say("no", 0);
+    case "fan4": {
+      const acc = Object.keys(T.accused).find((a) => Object.values(T.accused[a]).some((n) => n >= 2) && !isGhost(T, a));
+      if (acc) { const tgt = Object.keys(T.accused[acc]).find((x) => T.accused[acc][x] >= 2); return { side: "si", es: `Sí: ${nm(T, acc)} acusa a ${nm(T, tgt)} todo el tiempo.`, lie: false }; }
+      return say("no", 0);
+    }
+    case "fan5": return say("si", 0);
+    default: return say("no", 0);
+  }
+}
+
+// Ответ игрока ботy: обновляет подозрения (если ответ говорит «знаю мафию» и т.п. — не разбираем, только факт ответа)
+export function playerAnswered(T, qid, side) {
+  // честные боты чуть меньше подозревают того, кто отвечает «No» на «¿Eres de la mafia?» спокойно — без эффекта
+  return { qid, side };
+}
+// Выступление игрока: обвинение / поддержка влияет на ботов
+export function playerAccuse(T, target) { onAccuse(T, ME, target); }
+export function playerSupport(T, target) { onSupport(T, ME, target); }
+
+// ---------- действие: ходы ботов ----------
+export function botActs(T) {
+  const g = T.g, rng = T.rng, inputs = {};
+  M.alive(g).forEach((b) => {
+    if (b === ME) return;
+    const role = roleOf(T, b);
+    const vt = M.voteTargets(g, b), st = M.secretTargets(g, b);
+    let vote = null, target = null;
+    if (M.voteOpen(g)) {
+      if (role === "mafia") vote = scapegoat(T, b);
+      else { const t = topSuspect(T, b); vote = t.pid; }
+      if (!vt.includes(vote)) vote = pick(vt, rng);
+    }
+    if (role === "mafia") {
+      const acc = Object.keys(T.accused).filter((a) => (T.accused[a][b] || 0) > 0 && st.includes(a));
+      target = acc.length && rng() < 0.6 ? pick(acc, rng) : pick(st, rng);
+    } else if (role === "doctor") {
+      target = f0(T, b).B > 0 && st.includes(b) && rng() < 0.5 ? b : pick(st, rng);
+    } else {
+      const t = topSuspect(T, b); target = st.includes(t.pid) && t.score >= THR * 0.5 ? t.pid : pick(st, rng);
+    }
+    const c = M.checkAct(g, b, { vote, target });
+    if (c.ok) inputs[`act:${g.actionNo}:${b}`] = c.value;
+  });
+  return inputs;
+}
+const f0 = facts;
+export function botRevotes(T) {
+  const g = T.g, inputs = {};
+  M.alive(g).forEach((b) => {
+    if (b === ME) return;
+    const cands = g.revote.candidates.filter((c) => c !== b);
+    if (!cands.length) return;
+    let best = cands[0];
+    const maf = roleOf(T, b) === "mafia";
+    cands.forEach((c) => { if (maf ? c !== b : (T.sus[b][c] || 0) > (T.sus[b][best] || 0)) best = c; });
+    const c = M.checkRevote(g, b, best);
+    if (c.ok) inputs[`rv:${g.actionNo}:${b}`] = c.value;
+  });
+  return inputs;
+}
+
+// после итога: боты, в которых стреляли, не знают кто; честные чуть сильнее подозревают тех, на ком метки голосования
+export function afterResult(T) {
+  const last = T.g.history[T.g.history.length - 1];
+  if (!last) return;
+  if (last.cityChoice) T.bots.forEach((b) => { if (b !== last.cityChoice && T.sus[b][last.cityChoice] !== undefined) T.sus[b][last.cityChoice] += 0.3; });
+}
