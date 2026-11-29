@@ -19,6 +19,14 @@ const ROLE = {
   mafia: { name: "Мафия", icon: "role-mafia", act: "В кого стреляешь?" },
 };
 const ME = BOT.ME;
+const TRAIN_PORTRAITS = [
+  { portrait: "bun", tone: "rose" },    // Ana
+  { portrait: "crop", tone: "blue" },   // Luis
+  { portrait: "bob", tone: "lilac" },   // Carmen
+  { portrait: "curls", tone: "ochre" }, // Diego
+  { portrait: "braids", tone: "aqua" }, // Lucía
+  { portrait: "shaved", tone: "plum" }, // Pablo
+];
 
 const Page = ({ children }) => <div className="mf-page"><main className="mf-wrap">{children}</main></div>;
 const Card = ({ children, style }) => <section className="mf-card" style={style}>{children}</section>;
@@ -68,10 +76,13 @@ export function MafiaTrain() {
   const push = (who, es, ru, kind = "say") => { T.feed.push({ who, es, ru, kind, circle: g.circle }); };
   const restart = () => { ref.current = null; setUi({}); rerender(); };
 
-  const seat = (id) => g.players.findIndex((p) => p.id === id);
-  const avatar = (id) => <Avatar seat={seat(id)} ghost={g.ghosts.includes(id)} />;
+  const identities = {
+    [ME]: { portrait: gen === "m" ? "part" : "waves", tone: "jade" },
+    ...Object.fromEntries(T.bots.map((id, i) => [id, TRAIN_PORTRAITS[i]])),
+  };
+  const avatar = (id) => <Avatar identity={identities[id]} ghost={g.ghosts.includes(id)} />;
   const seatChoice = (id, selected, onClick) => (
-    <Seat key={id} name={nm(id)} seat={seat(id)} ghost={g.ghosts.includes(id)} selected={selected} onClick={onClick} />
+    <Seat key={id} name={nm(id)} identity={identities[id]} ghost={g.ghosts.includes(id)} selected={selected} onClick={onClick} />
   );
   const stage = g.stage === "end" ? "Финал" : g.stage === "roles" ? "Ранжир" :
     g.stage === "revote" ? "Переголосование" : g.stage === "action" ? `Действие ${g.actionNo}` : `Круг ${g.circle}`;
@@ -86,8 +97,8 @@ export function MafiaTrain() {
         <Art name={ROLE[myRole].icon} size={33} /><strong>Ты — {ROLE[myRole].name}</strong>
         {iAmGhost ? <><Art name="role-ghost" size={26} /> Фантом</> : <Marks wounds={g.B[ME]} suspicions={g.P[ME]} />}
       </div>}
-      {g.stage === "circle" && <div className="mf-seats mf-table-strip" aria-label="Игроки за столом">
-        {g.players.map((p) => <Seat key={p.id} name={p.id === ME ? `${nm(p.id)} (ты)` : nm(p.id)} seat={seat(p.id)} ghost={g.ghosts.includes(p.id)} current={g.order[g.speakerIdx] === p.id} />)}
+      {g.stage === "circle" && <div className={`mf-seats mf-table-strip${g.players.length === 7 ? " mf-table-strip-seven" : ""}`} aria-label="Игроки за столом">
+        {g.players.map((p) => <Seat key={p.id} name={p.id === ME ? `${nm(p.id)} (ты)` : nm(p.id)} identity={identities[p.id]} ghost={g.ghosts.includes(p.id)} current={g.order[g.speakerIdx] === p.id} />)}
       </div>}
     </>
   );

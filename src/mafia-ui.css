@@ -73,6 +73,30 @@
 .mf-part::before { border-radius: 52% 23% 47% 47%; transform: skewX(-10deg); }
 .mf-braid::before { box-shadow: 4px 6px 0 -1px currentColor, 8px 10px 0 -3px currentColor; }
 .mf-avatar.is-ghost .mf-silhouette { color: #697a73; opacity: .65; }
+.mf-avatar-contour {
+  --avatar-ink: #316b57;
+  --avatar-wash: #e9f5ec;
+  --avatar-rim: #a6c7b6;
+  color: var(--avatar-ink);
+  border: 1px solid var(--avatar-rim);
+  background: radial-gradient(ellipse at 25% 12%, #fffefa, var(--avatar-wash) 78%);
+}
+.mf-avatar-contour[data-tone="rose"] { --avatar-ink: #8e4f65; --avatar-wash: #faebef; --avatar-rim: #d5a9b9; }
+.mf-avatar-contour[data-tone="blue"] { --avatar-ink: #3e647e; --avatar-wash: #e8f1f8; --avatar-rim: #a3bfd2; }
+.mf-avatar-contour[data-tone="lilac"] { --avatar-ink: #645581; --avatar-wash: #f0edf8; --avatar-rim: #bdb3d6; }
+.mf-avatar-contour[data-tone="ochre"] { --avatar-ink: #775a36; --avatar-wash: #f8efe2; --avatar-rim: #d5b997; }
+.mf-avatar-contour[data-tone="aqua"] { --avatar-ink: #276671; --avatar-wash: #e5f3f4; --avatar-rim: #9ec9cc; }
+.mf-avatar-contour[data-tone="plum"] { --avatar-ink: #7c4e74; --avatar-wash: #f6eaf4; --avatar-rim: #c4a3bf; }
+.mf-avatar-contour.is-ghost { --avatar-ink: #566863; --avatar-wash: #eff2ef; --avatar-rim: #b6c3bc; }
+.mf-avatar-contour svg { display: block; width: 84%; height: 84%; }
+.mf-seat.is-selected .mf-avatar-contour { outline: 1px solid var(--avatar-ink); outline-offset: 2px; box-shadow: none; }
+.mf-table-strip .mf-avatar-contour { --avatar-size: 52px; }
+.mf-feed-row .mf-avatar-contour { --avatar-size: 42px; }
+@media (max-width: 435px) {
+  .mf-table-strip-seven { grid-template-columns: repeat(8, minmax(0, 1fr)); row-gap: 5px; }
+  .mf-table-strip-seven .mf-seat { grid-column: span 2; }
+  .mf-table-strip-seven .mf-seat:nth-child(5) { grid-column: 2 / span 2; }
+}
 .mf-feed-row { display: flex; align-items: flex-start; gap: 7px; margin: 6px 0; --avatar-size: 37px; }
 .mf-feed-copy { flex: 1; min-width: 0; background: #eef5ee; border: 1px solid #d0e0d1; padding: 6px 9px; border-radius: 0 12px 12px; overflow-wrap: anywhere; }
 .mf-feed-copy strong { display: block; font-size: 13px; color: #23523f; }
