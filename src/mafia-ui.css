@@ -57,22 +57,10 @@
 .mf-avatar {
   display: inline-grid; position: relative; place-items: center; flex: none;
   inline-size: var(--avatar-size, 48px); block-size: var(--avatar-size, 48px);
-  border-radius: 50%; background: var(--chip) center/116% 116% no-repeat;
+  border-radius: 50%;
 }
 .mf-seat.is-selected .mf-avatar { outline: 2px solid #3e8466; outline-offset: 1px; box-shadow: 0 0 8px #71af82a3; }
 .mf-seat.is-selected .mf-seat-name { background: #dfede2; border-radius: 12px; }
-.mf-silhouette { position: absolute; width: 52%; height: 55%; bottom: 22%; border-radius: 4% 4% 35% 35%; overflow: hidden; color: #527c68; }
-.mf-silhouette::before, .mf-silhouette::after { content: ""; position: absolute; background: currentColor; }
-.mf-silhouette::before { width: 48%; height: 61%; left: 26%; top: 9%; border-radius: 44% 44% 49% 49%; }
-.mf-silhouette::after { width: 100%; height: 45%; left: 0; bottom: 0; border-radius: 51% 51% 12% 12%; }
-.mf-bun::before { box-shadow: 0 -5px 0 -1px currentColor; }
-.mf-crop::before { border-radius: 20% 18% 48% 48%; transform: rotate(-5deg); }
-.mf-bob::before { width: 71%; left: 14.5%; border-radius: 50% 50% 23% 23%; }
-.mf-curl::before { box-shadow: -2px -2px currentColor, 2px -2px currentColor, 0 -4px currentColor; }
-.mf-pony::before { box-shadow: 6px 3px 0 -1px currentColor; }
-.mf-part::before { border-radius: 52% 23% 47% 47%; transform: skewX(-10deg); }
-.mf-braid::before { box-shadow: 4px 6px 0 -1px currentColor, 8px 10px 0 -3px currentColor; }
-.mf-avatar.is-ghost .mf-silhouette { color: #697a73; opacity: .65; }
 .mf-avatar-contour {
   --avatar-ink: #316b57;
   --avatar-wash: #e9f5ec;
@@ -121,3 +109,17 @@
 .mf-host-role { font-size: 12px; font-weight: 750; margin: 2px 0 6px; }
 .mf-legend { display: flex; flex-wrap: wrap; gap: 4px 9px; font-size: 12px; }
 .mf-legend span { white-space: nowrap; }
+
+.mf-header > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.mf-header-controls { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+.mf-host-seat {
+  border: 1px solid #bacdc0; padding: 8px; text-align: center;
+  background: radial-gradient(ellipse at 6% 0%, #edf7ef, transparent 68%), #fffdf8;
+}
+.mf-host-seat.is-speaking, .mf-host-seat.is-candidate { border-color: #4c9372; background-color: #f0f8ee; }
+.mf-host-seat.is-ghost { background: #eff1ed; }
+.mf-host-status { display: flex; align-items: center; gap: 4px; justify-content: space-between; font-size: 11px; color: #465f54; min-height: 20px; margin-bottom: 5px; }
+.mf-host-status strong { margin-inline-start: auto; color: #195b40; }
+.mf-host-status button { background: transparent; border: 0; color: inherit; cursor: pointer; min-width: 32px; min-height: 32px; }
+.mf-host-portrait { flex-wrap: wrap; }
+@media (max-width: 380px) { .mf-header-controls { flex-wrap: wrap; justify-content: flex-end; max-width: 53%; } }
