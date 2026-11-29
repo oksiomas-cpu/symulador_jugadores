@@ -5,8 +5,8 @@
 // Опрос состояния раз в 2 секунды; после перезагрузки страницы пульт
 // возвращается в партию (код и ключ лежат на устройстве).
 // ============================================================
-import React, { useEffect, useRef, useState } from "react";
-import { VISITKA, SPEECHES, GHOST_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS } from "./mafiaTexts.js";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { VISITKA, SPEECHES, GHOST_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE } from "./mafiaTexts.js";
 
 const C = {
   cream: "#FAF3E6", creamDeep: "#F3E8D2", card: "#FFFFFF",
@@ -50,9 +50,14 @@ function Btn({ children, onClick, disabled, kind = "main", style }) {
   return <button onClick={onClick} disabled={disabled} style={{ background: disabled ? "#D8CBB4" : bg, color: disabled ? "#fff" : color, border: kind === "line" ? `1.5px solid ${C.line}` : "none", borderRadius: 12, padding: "13px 16px", fontSize: 16, fontWeight: 700, fontFamily: SERIF, cursor: disabled ? "default" : "pointer", width: "100%", marginTop: 8, ...style }}>{children}</button>;
 }
 const Empty = () => <div style={{ color: C.inkSoft, fontStyle: "italic" }}>Текст появится позже.</div>;
-// {муж.|жен.} → «муж./жен.», пока в пульте нет выбора рода
-const g = (t) => String(t).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, "$1/$2");
-const List = ({ items }) => items && items.length
+// Род говорящего: игрок выбирает один раз в пульте (решение Оксаны 28.11), хранится на устройстве.
+// {муж.|жен.} → нужная форма; пока род не выбран — «муж./жен.».
+const GenderCtx = createContext(null);
+const genderize = (t, gen) => String(t).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (_, m, f) => gen === "m" ? m : gen === "f" ? f : `${m}/${f}`);
+function List({ items }) {
+  const gen = useContext(GenderCtx);
+  const g = (t) => genderize(t, gen);
+  return items && items.length
   ? <div>{items.map((t, i) => <div key={i} style={{ padding: "8px 0", borderBottom: i < items.length - 1 ? `1px dashed ${C.line}` : "none" }}>
       {typeof t === "string" ? g(t) : <>
         <div style={{ fontWeight: 600 }}>{g(t.es)}</div>
@@ -60,6 +65,17 @@ const List = ({ items }) => items && items.length
       </>}
     </div>)}</div>
   : <Empty />;
+}
+function GenderPick({ gender, setGender }) {
+  const b = (v, label) => <button onClick={() => setGender(v)} style={{ ...chip, fontSize: 16, padding: "8px 16px", background: gender === v ? C.goldSoft : "#fff", fontWeight: gender === v ? 700 : 400 }}>{label}</button>;
+  return (
+    <Card>
+      <H>Как ты говоришь о себе</H>
+      <div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 8 }}>Фразы на пульте подстроятся: «Estoy tranquilo» или «Estoy tranquila».</div>
+      <div style={{ display: "flex", gap: 8 }}>{b("m", "Я — он")}{b("f", "Я — она")}</div>
+    </Card>
+  );
+}
 const Sub = ({ children }) => <div style={{ marginTop: 14, marginBottom: 2, fontWeight: 700, color: C.goldDeep }}>{children}</div>;
 
 // Карточки игроков
@@ -216,6 +232,12 @@ function ResultPublic({ result, players }) {
 // ПУЛЬТ ИГРОКА
 // ============================================================
 export function MafiaPlayer() {
+  const [gender, setGenderState] = useState(() => load("mafia_gender_v1"));
+  const setGender = (v) => { save("mafia_gender_v1", v); setGenderState(v); };
+  return <GenderCtx.Provider value={gender}><MafiaPlayerInner gender={gender} setGender={setGender} /></GenderCtx.Provider>;
+}
+
+function MafiaPlayerInner({ gender, setGender }) {
   const tg = typeof window !== "undefined" && window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
   const [conn, setConn] = useState(() => {
     // пробная партия: пульт ведущего открывает «мой пульт игрока» ссылкой с ключом
@@ -320,11 +342,14 @@ export function MafiaPlayer() {
   const header = (
     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
       <div><div style={{ fontSize: 24, fontWeight: 700 }}>🎭 Мафия</div><div style={{ fontSize: 13, color: C.inkSoft }}>партия {view.code} · {me.name}</div></div>
+      <div style={{ display: "flex", gap: 6 }}>
+      {gender && view.stage !== "end" && <button onClick={() => setGender(gender === "m" ? "f" : "m")} title="Сменить род в фразах" style={{ border: `1px solid ${C.line}`, background: "#fff", borderRadius: 20, padding: "6px 10px", fontFamily: SERIF, fontSize: 14 }}>{gender === "m" ? "он" : "она"}</button>}
       {role && view.stage !== "end" && (
         <button onClick={() => setShowRole(!showRole)} style={{ border: `1px solid ${C.line}`, background: "#fff", borderRadius: 20, padding: "6px 12px", fontFamily: SERIF, fontSize: 14 }}>
           {showRole ? `${ROLE[role].icon} ${ROLE[role].name}` : "👁 моя роль"}
         </button>
       )}
+      </div>
     </div>
   );
   const counters = role && view.stage !== "end" && (
@@ -332,12 +357,21 @@ export function MafiaPlayer() {
       {me.ghost ? <span style={{ fontSize: 30 }}>👻</span> : <Pips B={me.B} P={me.P} />}
     </div>
   );
+  const pickGender = !gender && view.stage !== "end" && view.stage !== "lobby" ? <GenderPick gender={gender} setGender={setGender} /> : null;
+  const myElim = role && ELIMINATION[role];
+  const elimCard = myElim ? (
+    <Card style={{ borderColor: C.ghost, borderWidth: 2 }}>
+      <H>👻 Тебя выбили — скажи всем свою роль</H>
+      <List items={[myElim]} />
+    </Card>
+  ) : null;
   const errBox = err ? <div style={{ color: C.raspberry, margin: "8px 0" }}>{err}</div> : null;
 
   // ---- лобби
   if (view.stage === "lobby") return (
     <Page>{header}
       <Card><H>Ты в комнате</H>Вошли: {players.map((p) => p.name).join(", ")} ({players.length})<br /><span style={{ color: C.inkSoft }}>Ждём ведущего.</span></Card>
+      <GenderPick gender={gender} setGender={setGender} />
       <Btn kind="line" onClick={leave}>Выйти</Btn>
     </Page>
   );
@@ -360,6 +394,7 @@ export function MafiaPlayer() {
   // ---- Ранжир: своя роль
   if (view.stage === "roles") return (
     <Page>{header}
+      {pickGender}
       <Card style={{ textAlign: "center" }}>
         <H>Ранжир · твоя роль</H>
         <div style={{ fontSize: 56 }}>{ROLE[role].icon}</div>
@@ -379,6 +414,8 @@ export function MafiaPlayer() {
     const topicObj = QUESTION_TOPICS.find((t) => t.id === topic);
     return (
       <Page>{header}{counters}
+        {pickGender}
+        {me.ghost && elimCard}
         {view.result && view.circle >= 3 && <ResultPublic result={view.result} players={players} />}
         <Card>
           <H>Круг {view.circle}{view.circle === 1 ? " · визитка" : view.circle === 2 ? " · «я не мафия»" : " · вопросы"}</H>
@@ -410,6 +447,11 @@ export function MafiaPlayer() {
             <Sub>Причины для обвинения (после porque …)</Sub><List items={REASONS_ACCUSE} />
             <Sub>О своих метках — можно сказать, можно промолчать</Sub><List items={ABOUT_MARKS} />
             <Sub>Твои фразы</Sub><List items={speech} />
+            <details style={{ marginTop: 14 }}>
+              <summary style={{ fontWeight: 700, color: C.goldDeep, cursor: "pointer" }}>Открыть роль — только в конце игры</summary>
+              <div style={{ color: C.inkSoft, fontSize: 14, marginTop: 6 }}>Называй только итог — не кого и не когда. Пульт роль не подтверждает.</div>
+              <List items={REVEAL.filter((r) => (REVEAL_BY_ROLE[role] || []).includes(r.id))} />
+            </details>
           </Card>
         ) : (
           <Card><H>{title}</H>
@@ -507,8 +549,10 @@ export function MafiaPlayer() {
   if (view.stage === "result") return (
     <Page>{header}{counters}
       {me.shotLast && <BigSign icon="💥" color={C.raspberry} bg="#FBE9EE" text="В тебя выстрелили" />}
+      {me.savedLast && <BigSign icon="🛡" color={C.emerald} bg="#E6F4EE" text="В тебя стреляли — доктор спас" />}
       {me.suspectedLast && <BigSign icon="🔍" color={C.goldDeep} bg="#FFF6E0" text="Тебя подозревают" />}
       {me.ghost && <BigSign icon="👻" color={C.ghost} bg="#EEEEF2" text="Ты фантом: говоришь, но не отмечаешь" />}
+      {view.result && (view.result.eliminated || []).some((e) => e.id === me.id) && elimCard}
       <ResultPublic result={view.result} players={players} />
       <Card style={{ color: C.inkSoft }}>Ждём ведущего: следующий круг.</Card>
     </Page>
