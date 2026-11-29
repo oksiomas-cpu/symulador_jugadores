@@ -2,7 +2,15 @@ import React from "react";
 import "./mafia-ui.css";
 
 export const art = (name) => `/ui/mafia/${name}.png`;
-const looks = ["bun", "crop", "bob", "curl", "pony", "part", "braid"];
+const seatIdentities = [
+  { portrait: "waves", tone: "jade" },
+  { portrait: "crop", tone: "blue" },
+  { portrait: "bun", tone: "rose" },
+  { portrait: "curls", tone: "ochre" },
+  { portrait: "bob", tone: "lilac" },
+  { portrait: "shaved", tone: "plum" },
+  { portrait: "braids", tone: "aqua" },
+];
 
 const portraits = {
   waves: ["M8 12c0-5 3-8 8-8s8 4 8 9c0 4 2 6 2 10-2 1-4 1-6 0m-8 0c-2 1-4 1-6 0 0-3 2-4 2-8m2 0c4 0 7-2 8-5 1 2 2 4 4 5 0 5-3 8-6 8s-6-3-6-8", "M12 24v2m8-2v2M5 30c2-4 5-4 7-4l4 3 4-3c2 0 5 0 7 4"],
@@ -20,16 +28,14 @@ export function Art({ name, size = 28, label }) {
 }
 
 export function Avatar({ seat = 0, ghost = false, identity }) {
-  if (identity) return (
-    <span aria-hidden="true" className={`mf-avatar mf-avatar-contour${ghost ? " is-ghost" : ""}`} data-tone={identity.tone}>
+  const { tone, portrait } = identity || seatIdentities[seat % seatIdentities.length] || seatIdentities[0];
+  return (
+    <span aria-hidden="true" className={`mf-avatar mf-avatar-contour${ghost ? " is-ghost" : ""}`} data-tone={tone}>
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-        {portraits[identity.portrait].map((path) => <path key={path} d={path} />)}
+        {portraits[portrait].map((path) => <path key={path} d={path} />)}
       </svg>
     </span>
   );
-  return <span aria-hidden="true" className={`mf-avatar${ghost ? " is-ghost" : ""}`} style={{ "--chip": `url("${art(ghost ? "chip-ghost" : "chip")}")` }}>
-    <span className={`mf-silhouette mf-${looks[seat % looks.length] || looks[0]}`} />
-  </span>;
 }
 
 export function Seat({ name, seat, ghost, selected, disabled, onClick, current, identity }) {

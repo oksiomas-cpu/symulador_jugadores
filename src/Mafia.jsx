@@ -6,21 +6,22 @@
 // возвращается в партию (код и ключ лежат на устройстве).
 // ============================================================
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import { Art, Avatar, Marks, Seat } from "./mafia-ui.jsx";
 import { VISITKA, SPEECHES, GHOST_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE } from "./mafiaTexts.js";
 
 const C = {
-  cream: "#FAF3E6", creamDeep: "#F3E8D2", card: "#FFFFFF",
-  ink: "#3D2B1F", inkSoft: "#6B5544",
-  gold: "#C9A24B", goldDeep: "#A67C2E", goldSoft: "#EBD9A8",
-  raspberry: "#A81B3E", raspberryDeep: "#7E1430",
-  emerald: "#16795B", emeraldDeep: "#0F5E47", line: "#E6D6B8", ghost: "#8C8C99",
+  cream: "#edf5ee", creamDeep: "#e0eee3", card: "#FFFFFF",
+  ink: "#173c30", inkSoft: "#465f54",
+  gold: "#669681", goldDeep: "#315d4b", goldSoft: "#d9ebde",
+  raspberry: "#356d55", raspberryDeep: "#25503d",
+  emerald: "#27654b", emeraldDeep: "#214f3e", line: "#bfd2c2", ghost: "#8C8C99",
 };
-const SERIF = "Georgia, 'Iowan Old Style', 'Times New Roman', serif";
+const SERIF = "system-ui, sans-serif";
 const ROLE = {
-  mafia: { name: "Мафия", icon: "🔫", color: C.raspberry },
-  doctor: { name: "Доктор", icon: "🩺", color: C.emerald },
-  detective: { name: "Детектив", icon: "🕵️", color: C.goldDeep },
-  civil: { name: "Мирный", icon: "🏠", color: C.inkSoft },
+  mafia: { name: "Мафия", color: C.raspberry },
+  doctor: { name: "Доктор", color: C.emerald },
+  detective: { name: "Детектив", color: C.goldDeep },
+  civil: { name: "Мирный", color: C.inkSoft },
 };
 const NEEDS = { 3: 1, 5: 2, 7: 4 };
 const SECRET_Q = { mafia: "в кого стреляешь?", doctor: "кого защищаешь?", detective: "кого подозреваешь?", civil: "кто, по-твоему, мафия?" };
@@ -35,19 +36,11 @@ const load = (k) => { try { return JSON.parse(localStorage.getItem(k)) || null; 
 const save = (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (e) { /* приватный режим */ } };
 
 // ---------- общие кусочки ----------
-const Page = ({ children }) => (
-  <div style={{ minHeight: "100vh", background: C.cream, color: C.ink, fontFamily: SERIF, padding: "18px 14px 60px" }}>
-    <div style={{ maxWidth: 560, margin: "0 auto" }}>{children}</div>
-  </div>
-);
-const Card = ({ children, style }) => (
-  <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: 16, marginBottom: 14, boxShadow: "0 2px 10px rgba(61,43,31,0.06)", ...style }}>{children}</div>
-);
-const H = ({ children }) => <div style={{ fontSize: 13, letterSpacing: 1, textTransform: "uppercase", color: C.goldDeep, fontWeight: 700, marginBottom: 8 }}>{children}</div>;
+const Page = ({ children }) => <div className="mf-page"><main className="mf-wrap">{children}</main></div>;
+const Card = ({ children, style }) => <section className="mf-card" style={style}>{children}</section>;
+const H = ({ children }) => <h2 className="mf-label">{children}</h2>;
 function Btn({ children, onClick, disabled, kind = "main", style }) {
-  const bg = kind === "main" ? C.raspberry : kind === "ok" ? C.emerald : kind === "soft" ? C.goldSoft : "#fff";
-  const color = kind === "soft" || kind === "line" ? C.ink : "#fff";
-  return <button onClick={onClick} disabled={disabled} style={{ background: disabled ? "#D8CBB4" : bg, color: disabled ? "#fff" : color, border: kind === "line" ? `1.5px solid ${C.line}` : "none", borderRadius: 12, padding: "13px 16px", fontSize: 16, fontWeight: 700, fontFamily: SERIF, cursor: disabled ? "default" : "pointer", width: "100%", marginTop: 8, ...style }}>{children}</button>;
+  return <button className={`mf-btn ${kind === "line" || kind === "soft" ? "is-line" : ""}`} onClick={onClick} disabled={disabled} style={style}>{children}</button>;
 }
 const Empty = () => <div style={{ color: C.inkSoft, fontStyle: "italic" }}>Текст появится позже.</div>;
 // Род говорящего: игрок выбирает один раз в пульте (решение Оксаны 28.11), хранится на устройстве.
@@ -78,63 +71,31 @@ function GenderPick({ gender, setGender }) {
 }
 const Sub = ({ children }) => <div style={{ marginTop: 14, marginBottom: 2, fontWeight: 700, color: C.goldDeep }}>{children}</div>;
 
-// Карточки игроков
-function Cards({ players, allowed, picked, onPick, dim = [] }) {
-  return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 10 }}>
-      {players.map((p) => {
-        const ok = allowed.includes(p.id);
-        const on = picked === p.id;
-        const off = !ok || dim.includes(p.id);
-        return (
-          <button key={p.id} disabled={!ok} onClick={() => onPick(p.id)} style={{
-            padding: "16px 10px", borderRadius: 12, fontFamily: SERIF, fontSize: 16, fontWeight: 700,
-            border: on ? `2.5px solid ${C.raspberry}` : `1.5px solid ${C.line}`,
-            background: on ? "#FBE9EE" : p.ghost ? "#EEEEF2" : "#fff",
-            color: p.ghost ? C.ghost : C.ink, opacity: off && !on ? 0.4 : 1, cursor: ok ? "pointer" : "default",
-          }}>{p.ghost ? "👻 " : ""}{p.name}</button>
-        );
-      })}
-    </div>
-  );
-}
-
-// ---------- игровые карточки: нажал — значок «пам!» на карточке ----------
 const ACT_MARK = {
-  mafia: { icon: "🎯", color: C.raspberry, q: "В кого стреляешь?", roleIcon: "🔫" },
-  doctor: { icon: "🛡", color: C.emerald, q: "Кого защищаешь?", roleIcon: "🩺" },
-  detective: { icon: "🔍", color: C.goldDeep, q: "Кого подозреваешь?", roleIcon: "🕵️" },
-  civil: { icon: "❓", color: C.inkSoft, q: "Кто, по-твоему, мафия?", roleIcon: "🏠" },
+  mafia: { icon: "🎯", color: C.raspberry, q: "В кого стреляешь?" },
+  doctor: { icon: "🛡", color: C.emerald, q: "Кого защищаешь?" },
+  detective: { icon: "🔍", color: C.goldDeep, q: "Кого подозреваешь?" },
+  civil: { icon: "❓", color: C.inkSoft, q: "Кто, по-твоему, мафия?" },
 };
 function GameStyle() {
   return <style>{`
     @keyframes mPop { 0% { transform: scale(.2) rotate(-25deg); opacity: 0 } 65% { transform: scale(1.3) rotate(8deg); opacity: 1 } 100% { transform: scale(1) rotate(0) } }
-    @keyframes mGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(168,27,62,.0) } 50% { box-shadow: 0 0 0 6px rgba(168,27,62,.18) } }
     @keyframes mIn { from { transform: translateY(8px); opacity: 0 } to { transform: none; opacity: 1 } }
     .m-card { transition: transform .08s ease; }
     .m-card:active { transform: scale(.94); }
   `}</style>;
 }
-function GameCards({ players, allowed, picked, onPick, mark, color = C.raspberry, locked }) {
+const artForMark = { "💬": "mark-question", "🗳": "mark-vote", "🎯": "mark-wound", "🛡": "mark-shield", "🔍": "mark-suspect", "❓": "mark-guess", "⚖️": "mark-revote" };
+function GameCards({ players, roster, allowed, picked, onPick, mark, locked }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(108px, 1fr))", gap: 10, opacity: locked ? 0.35 : 1, pointerEvents: locked ? "none" : "auto" }}>
-      {players.map((p) => {
-        const ok = allowed.includes(p.id);
-        const on = picked === p.id;
-        return (
-          <button key={p.id} className="m-card" disabled={!ok} onClick={() => onPick(p.id)} style={{
-            position: "relative", padding: "14px 6px 10px", borderRadius: 16, fontFamily: SERIF, cursor: ok ? "pointer" : "default",
-            border: on ? `3px solid ${color}` : `1.5px solid ${C.line}`, background: on ? "#FFF8EC" : p.ghost ? "#EEEEF2" : "#fff",
-            opacity: ok || on ? 1 : 0.35, animation: on ? "mGlow 1.6s ease-in-out infinite" : "none",
-          }}>
-            <div style={{ width: 54, height: 54, margin: "0 auto", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 800, color: "#fff", background: p.ghost ? C.ghost : on ? color : C.goldDeep }}>
-              {p.ghost ? "👻" : (p.name || "?").replace(/[^\p{L}]/gu, "").slice(0, 1).toUpperCase() || "?"}
-            </div>
-            <div style={{ marginTop: 6, fontSize: 15, fontWeight: 800, color: C.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
-            {on && <span key={p.id + mark} style={{ position: "absolute", top: -12, right: -8, fontSize: 38, animation: "mPop .35s ease-out both", filter: "drop-shadow(0 2px 3px rgba(0,0,0,.25))" }}>{mark}</span>}
-          </button>
-        );
-      })}
+    <div className="mf-seats" style={{ opacity: locked ? 0.6 : 1 }}>
+      {players.map((p) => (
+        <div className="mf-player-choice" key={p.id}>
+          <Seat name={p.name} seat={roster.findIndex((member) => member.id === p.id)} ghost={p.ghost}
+            selected={picked === p.id} disabled={locked || !allowed.includes(p.id)} onClick={() => onPick(p.id)} />
+          {picked === p.id && artForMark[mark] && <span className="mf-seat-mark"><Art name={artForMark[mark]} size={26} /></span>}
+        </div>
+      ))}
     </div>
   );
 }
@@ -142,47 +103,26 @@ function StepTitle({ n, icon, text, active }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "6px 0 10px" }}>
       <span style={{ width: 30, height: 30, borderRadius: "50%", background: active ? C.raspberry : C.line, color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{n}</span>
-      <span style={{ fontSize: 26 }}>{icon}</span>
+      <Art name={icon} size={31} />
       <span style={{ fontSize: 19, fontWeight: 800 }}>{text}</span>
     </div>
   );
 }
 
 function Queue({ order, idx, players, meId }) {
-  const nm = (id) => (players.find((p) => p.id === id) || {}).name || "?";
-  const gh = (id) => (players.find((p) => p.id === id) || {}).ghost;
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-      {order.map((id, i) => (
-        <span key={id} style={{
-          padding: "5px 10px", borderRadius: 20, fontSize: 14,
-          background: i === idx ? C.raspberry : i < idx ? C.creamDeep : "#fff",
-          color: i === idx ? "#fff" : i < idx ? C.inkSoft : C.ink,
-          border: `1px solid ${i === idx ? C.raspberry : C.line}`, fontWeight: id === meId ? 700 : 400,
-        }}>{i + 1}. {gh(id) ? "👻 " : ""}{nm(id)}{id === meId ? " (ты)" : ""}</span>
-      ))}
-    </div>
-  );
-}
-
-// Шкала до выбывания: 3 ячейки, заполняются 💥 (рана) и 🔍 (подозрение)
-function Pips({ B, P }) {
-  const cells = [];
-  for (let i = 0; i < B; i++) cells.push("💥");
-  for (let i = 0; i < P; i++) cells.push("🔍");
-  while (cells.length < 3) cells.push(null);
-  return (
-    <div style={{ display: "flex", gap: 6 }}>
-      {cells.map((c, i) => (
-        <span key={i} style={{ width: 38, height: 38, borderRadius: 10, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 22, background: c ? (c === "💥" ? "#FBE3E9" : "#FFF3D6") : "#fff", border: `1.5px ${c ? "solid" : "dashed"} ${c ? (c === "💥" ? C.raspberry : C.gold) : C.line}` }}>{c || ""}</span>
-      ))}
-    </div>
-  );
+  return <div className={`mf-seats mf-table-strip${order.length === 7 ? " mf-table-strip-seven" : ""}`} aria-label="Очередь выступлений">
+    {order.map((id, i) => {
+      const seat = players.findIndex((p) => p.id === id);
+      const p = players[seat];
+      return <Seat key={id} name={`${i + 1}. ${p?.name || "?"}${id === meId ? " (ты)" : ""}`}
+        seat={seat} ghost={p?.ghost} current={i === idx} />;
+    })}
+  </div>;
 }
 function BigSign({ icon, text, color, bg }) {
   return (
     <div style={{ background: bg, border: `2px solid ${color}`, borderRadius: 14, padding: "14px 16px", marginBottom: 14, display: "flex", alignItems: "center", gap: 14 }}>
-      <span style={{ fontSize: 48 }}>{icon}</span>
+      <Art name={icon} size={42} />
       <span style={{ fontSize: 20, fontWeight: 700, color }}>{text}</span>
     </div>
   );
@@ -210,7 +150,14 @@ function HistoryList({ history, players, roles }) {
 }
 
 const VoteCount = ({ count, players, label }) => count && Object.keys(count).length
-  ? <div style={{ fontSize: 16, color: C.inkSoft, marginTop: 4 }}>{label}: {Object.keys(count).sort((a, b) => count[b] - count[a]).map((pid) => `${nameIn(players, pid)} — ${count[pid]}`).join(" · ")}</div>
+  ? <div style={{ fontSize: 15, color: C.inkSoft, marginTop: 5 }}>
+      <b>{label}</b>
+      {Object.keys(count).sort((a, b) => count[b] - count[a]).map((pid) => (
+        <div className="mf-vote-row" key={pid}>
+          <Avatar seat={players.findIndex((p) => p.id === pid)} />{nameIn(players, pid)}<b>{count[pid]}</b>
+        </div>
+      ))}
+    </div>
   : null;
 function ResultPublic({ result, players }) {
   if (!result) return null;
@@ -218,14 +165,14 @@ function ResultPublic({ result, players }) {
     <Card>
       <H>Итог действия {result.n}</H>
       <div style={{ fontSize: 20, lineHeight: 1.5 }}>
-        {!result.voteHeld ? "🗳 В первом действии голосования нет."
-          : result.cityChoice ? <>🗳 Город выбрал: <b>{nameIn(players, result.cityChoice)}</b></>
-          : result.tie ? "🗳 После переголосования снова поровну — метки нет."
-          : "🗳 Большинства нет — метки нет."}
+        <Art name="mark-vote" /> {!result.voteHeld ? "В первом действии голосования нет."
+          : result.cityChoice ? <>Город выбрал: <b>{nameIn(players, result.cityChoice)}</b></>
+          : result.tie ? "После переголосования снова поровну — метки нет."
+          : "Большинства нет — метки нет."}
         <VoteCount count={result.voteCount} players={players} label="Голоса против" />
         <VoteCount count={result.revoteCount} players={players} label="Переголосование" />
         {result.eliminated.length
-          ? result.eliminated.map((e) => <div key={e.id}>👻 Выбывает <b>{e.name}</b> — {ROLE[e.role].icon} {ROLE[e.role].name}</div>)
+          ? result.eliminated.map((e) => <div key={e.id}><Art name="role-ghost" /> Выбывает <b>{e.name}</b> — <Art name={`role-${e.role}`} /> {ROLE[e.role].name}</div>)
           : "Никто не выбыл."}
       </div>
     </Card>
@@ -324,7 +271,7 @@ function MafiaPlayerInner({ gender, setGender }) {
   if (!conn) {
     return (
       <Page>
-        <h1 style={{ fontSize: 30, margin: "10px 0 16px" }}>🎭 Мафия</h1>
+        <header className="mf-header"><div><div className="mf-kicker">La Ciudad de los Sentidos</div><h1>Мафия</h1></div></header>
         <Card>
           <H>Вход в партию</H>
           <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" placeholder="Код игры" style={inp} />
@@ -335,7 +282,7 @@ function MafiaPlayerInner({ gender, setGender }) {
         <Card>
           <H>Тренировка с ботами</H>
           <div style={{ color: C.inkSoft, marginBottom: 6 }}>Сыграй партию одна или один против ботов: выбери роль, задавай вопросы, отвечай и ищи мафию.</div>
-          <Btn kind="ok" onClick={() => { window.location.search = "?mafia=train"; }}>🎯 Тренироваться</Btn>
+          <Btn kind="ok" onClick={() => { window.location.search = "?mafia=train"; }}>Тренироваться</Btn>
         </Card>
       </Page>
     );
@@ -349,13 +296,13 @@ function MafiaPlayerInner({ gender, setGender }) {
   const myTurn = view.stage === "circle" && speakerId === me.id;
 
   const header = (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-      <div><div style={{ fontSize: 24, fontWeight: 700 }}>🎭 Мафия</div><div style={{ fontSize: 13, color: C.inkSoft }}>партия {view.code} · {me.name}</div></div>
-      <div style={{ display: "flex", gap: 6 }}>
-      {gender && view.stage !== "end" && <button onClick={() => setGender(gender === "m" ? "f" : "m")} title="Сменить род в фразах" style={{ border: `1px solid ${C.line}`, background: "#fff", borderRadius: 20, padding: "6px 10px", fontFamily: SERIF, fontSize: 14 }}>{gender === "m" ? "он" : "она"}</button>}
+    <div className="mf-header">
+      <div><h1>Мафия</h1><div style={{ fontSize: 13, color: C.inkSoft }}>партия {view.code} · {me.name}</div></div>
+      <div className="mf-header-controls">
+      {gender && view.stage !== "end" && <button onClick={() => setGender(gender === "m" ? "f" : "m")} title="Сменить род в фразах" className="mf-choice mf-small">{gender === "m" ? "он" : "она"}</button>}
       {role && view.stage !== "end" && (
-        <button onClick={() => setShowRole(!showRole)} style={{ border: `1px solid ${C.line}`, background: "#fff", borderRadius: 20, padding: "6px 12px", fontFamily: SERIF, fontSize: 14 }}>
-          {showRole ? `${ROLE[role].icon} ${ROLE[role].name}` : "👁 моя роль"}
+        <button onClick={() => setShowRole(!showRole)} className="mf-choice mf-small" aria-expanded={showRole}>
+          {showRole ? <><Art name={`role-${role}`} size={28} /> {ROLE[role].name}</> : "Моя роль"}
         </button>
       )}
       </div>
@@ -363,14 +310,14 @@ function MafiaPlayerInner({ gender, setGender }) {
   );
   const counters = role && view.stage !== "end" && (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, marginBottom: 12 }}>
-      {me.ghost ? <span style={{ fontSize: 30 }}>👻</span> : <Pips B={me.B} P={me.P} />}
+      {me.ghost ? <Art name="role-ghost" size={34} label="Фантом" /> : <Marks wounds={me.B} suspicions={me.P} />}
     </div>
   );
   const pickGender = !gender && view.stage !== "end" && view.stage !== "lobby" ? <GenderPick gender={gender} setGender={setGender} /> : null;
   const myElim = role && ELIMINATION[role];
   const elimCard = myElim ? (
     <Card style={{ borderColor: C.ghost, borderWidth: 2 }}>
-      <H>👻 Тебя выбили — скажи всем свою роль</H>
+      <H><Art name="role-ghost" /> Тебя выбили — скажи всем свою роль</H>
       <List items={[myElim]} />
     </Card>
   ) : null;
@@ -379,7 +326,10 @@ function MafiaPlayerInner({ gender, setGender }) {
   // ---- лобби
   if (view.stage === "lobby") return (
     <Page>{header}
-      <Card><H>Ты в комнате</H>Вошли: {players.map((p) => p.name).join(", ")} ({players.length})<br /><span style={{ color: C.inkSoft }}>Ждём ведущего.</span></Card>
+      <Card><H>Ты в комнате</H>Вошли: {players.length}
+        <div className={`mf-seats mf-table-strip${players.length === 7 ? " mf-table-strip-seven" : ""}`}>
+          {players.map((p, seat) => <Seat key={p.id} name={p.id === me.id ? `${p.name} (ты)` : p.name} seat={seat} />)}
+        </div><span style={{ color: C.inkSoft }}>Ждём ведущего.</span></Card>
       <GenderPick gender={gender} setGender={setGender} />
       <Btn kind="line" onClick={leave}>Выйти</Btn>
     </Page>
@@ -389,12 +339,12 @@ function MafiaPlayerInner({ gender, setGender }) {
   if (view.stage === "end") return (
     <Page>{header}
       <Card style={{ textAlign: "center" }}>
-        <div style={{ fontSize: 40 }}>{view.end.winner === "mafia" ? "🔫" : "🏙"}</div>
+        <Art name={view.end.winner === "mafia" ? "role-mafia" : "role-civil"} size={64} />
         <div style={{ fontSize: 24, fontWeight: 700 }}>{view.end.winner === "mafia" ? "Победила мафия" : "Победил город"}</div>
         <div style={{ color: C.inkSoft }}>{view.end.reason}</div>
       </Card>
       <ResultPublic result={view.result} players={players} />
-      <Card><H>Роли</H>{players.map((p) => <div key={p.id}>{ROLE[view.roles[p.id]].icon} <b>{p.name}</b> — {ROLE[view.roles[p.id]].name} · 💥{view.B[p.id]} 🔍{view.P[p.id]}</div>)}</Card>
+      <Card><H>Роли</H>{players.map((p) => <div key={p.id}><Art name={`role-${view.roles[p.id]}`} size={34} /> <b>{p.name}</b> — {ROLE[view.roles[p.id]].name} <Marks wounds={view.B[p.id]} suspicions={view.P[p.id]} /></div>)}</Card>
       <Card><H>История меток</H><HistoryList history={view.history} players={players} roles={view.roles} /></Card>
       <Btn kind="line" onClick={leave}>Выйти</Btn>
     </Page>
@@ -406,7 +356,7 @@ function MafiaPlayerInner({ gender, setGender }) {
       {pickGender}
       <Card style={{ textAlign: "center" }}>
         <H>Ранжир · твоя роль</H>
-        <div style={{ fontSize: 56 }}>{ROLE[role].icon}</div>
+        <Art name={`role-${role}`} size={96} />
         <div style={{ fontSize: 28, fontWeight: 700, color: ROLE[role].color }}>{ROLE[role].name}</div>
         <div style={{ marginTop: 10, color: C.inkSoft }}>{ROLE_HINTS[role]}</div>
         <div style={{ marginTop: 8, color: C.inkSoft, fontSize: 14 }}>{MARKS_HINT}</div>
@@ -470,10 +420,10 @@ function MafiaPlayerInner({ gender, setGender }) {
         )}
         {myTurn && view.circle >= 2 && (
           <Card style={{ borderColor: C.raspberry }}>
-            <H>Задай вопрос</H>
+            <H><Art name="mark-question" /> Задай вопрос</H>
             {view.myAsk ? <div>✓ Ты спросил(а): <b>{nameIn(players, view.myAsk.to)}</b>{findQ(view.myAsk.qid) ? ` — ${findQ(view.myAsk.qid).q.es}` : ""}</div> : canAsk ? <>
               <div style={{ marginBottom: 8, color: C.inkSoft }}>Кого спросить (погашены те, кто уже отвечал в этом круге):</div>
-              <GameStyle /><GameCards players={players.filter((p) => p.id !== me.id)} allowed={view.askTargets} picked={askTo} onPick={setAskTo} mark="💬" color={C.goldDeep} />
+              <GameStyle /><GameCards roster={players} players={players.filter((p) => p.id !== me.id)} allowed={view.askTargets} picked={askTo} onPick={setAskTo} mark="💬" />
               {QUESTION_TOPICS.length > 0 && <>
                 <div style={{ margin: "12px 0 6px", color: C.inkSoft }}>Тема:</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -519,13 +469,13 @@ function MafiaPlayerInner({ gender, setGender }) {
         </div>
         {view.voteOpen && (
           <Card>
-            <StepTitle n={1} icon="🗳" text="Кого подозревает город?" active={!vote} />
-            <GameCards players={others} allowed={view.voteTargets || []} picked={vote} onPick={(id) => fire(id, target)} mark="🗳" color={C.ink} />
+            <StepTitle n={1} icon="mark-vote" text="Кого подозревает город?" active={!vote} />
+            <GameCards roster={players} players={others} allowed={view.voteTargets || []} picked={vote} onPick={(id) => fire(id, target)} mark="🗳" />
           </Card>
         )}
         <Card style={{ borderColor: M.color, borderWidth: 2 }}>
-          <StepTitle n={view.voteOpen ? 2 : 1} icon={M.roleIcon} text={M.q} active={!view.voteOpen || !!vote} />
-          <GameCards players={others} allowed={view.secretTargets || []} picked={target} onPick={(id) => fire(vote, id)} mark={M.icon} color={M.color} locked={view.voteOpen && !vote} />
+          <StepTitle n={view.voteOpen ? 2 : 1} icon={`role-${role || "civil"}`} text={M.q} active={!view.voteOpen || !!vote} />
+          <GameCards roster={players} players={others} allowed={view.secretTargets || []} picked={target} onPick={(id) => fire(vote, id)} mark={M.icon} locked={view.voteOpen && !vote} />
           {view.voteOpen && !vote && <div style={{ textAlign: "center", marginTop: 8, color: C.inkSoft }}>⬆ сначала голос города</div>}
         </Card>
         {errBox}
@@ -543,10 +493,10 @@ function MafiaPlayerInner({ gender, setGender }) {
     return (
       <Page>{header}{counters}
         <Card>
-          <H>Переголосование</H>
+          <H><Art name="mark-revote" /> Переголосование</H>
           <div style={{ marginBottom: 10 }}>Поровну голосов у: <b>{view.revote.candidates.map((id) => nameIn(players, id)).join(", ")}</b>. Каждый скажет одну фразу в свою защиту, потом голосуем только между ними.</div>
           <GameStyle />
-          <GameCards players={players.filter((p) => view.revote.candidates.includes(p.id))} allowed={view.revote.candidates.filter((id) => id !== me.id)} picked={view.myRevote || vote} onPick={(id) => { setVote(id); send({ action: "revote", target: id }); }} mark="⚖️" color={C.ink} />
+          <GameCards roster={players} players={players.filter((p) => view.revote.candidates.includes(p.id))} allowed={view.revote.candidates.filter((id) => id !== me.id)} picked={view.myRevote || vote} onPick={(id) => { setVote(id); send({ action: "revote", target: id }); }} mark="⚖️" />
           {view.myRevote && <div style={{ marginTop: 8, color: C.emerald }}>✓ Голос принят</div>}
           {errBox}
         </Card>
@@ -557,10 +507,10 @@ function MafiaPlayerInner({ gender, setGender }) {
   // ---- итог
   if (view.stage === "result") return (
     <Page>{header}{counters}
-      {me.shotLast && <BigSign icon="💥" color={C.raspberry} bg="#FBE9EE" text="В тебя выстрелили" />}
-      {me.savedLast && <BigSign icon="🛡" color={C.emerald} bg="#E6F4EE" text="В тебя стреляли — доктор спас" />}
-      {me.suspectedLast && <BigSign icon="🔍" color={C.goldDeep} bg="#FFF6E0" text="Тебя подозревают" />}
-      {me.ghost && <BigSign icon="👻" color={C.ghost} bg="#EEEEF2" text="Ты фантом: говоришь, но не отмечаешь" />}
+      {me.shotLast && <BigSign icon="mark-wound" color={C.raspberry} bg="#e9f2ea" text="В тебя выстрелили" />}
+      {me.savedLast && <BigSign icon="mark-saved" color={C.emerald} bg="#E6F4EE" text="В тебя стреляли — доктор спас" />}
+      {me.suspectedLast && <BigSign icon="mark-suspect" color={C.goldDeep} bg="#eef3ed" text="Тебя подозревают" />}
+      {me.ghost && <BigSign icon="role-ghost" color={C.ghost} bg="#EEEEF2" text="Ты фантом: говоришь, но не отмечаешь" />}
       {view.result && (view.result.eliminated || []).some((e) => e.id === me.id) && elimCard}
       <ResultPublic result={view.result} players={players} />
       <Card style={{ color: C.inkSoft }}>Ждём ведущего: следующий круг.</Card>
@@ -573,3 +523,4 @@ function MafiaPlayerInner({ gender, setGender }) {
 const inp = { width: "100%", boxSizing: "border-box", padding: "12px 14px", fontSize: 17, borderRadius: 10, border: `1.5px solid ${C.line}`, fontFamily: SERIF, marginBottom: 10, background: "#fff" };
 const pill = { background: "#fff", border: `1px solid ${C.line}`, borderRadius: 20, padding: "5px 10px" };
 const chip = { border: `1px solid ${C.line}`, borderRadius: 16, padding: "5px 10px", background: "#fff", fontFamily: SERIF, fontSize: 14, cursor: "pointer" };
+
