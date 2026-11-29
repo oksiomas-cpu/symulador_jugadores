@@ -69,6 +69,24 @@ console.log("\n🎭 Мафия · автопроверка\n");
   act(g, { [maf]: { target: c }, [doc]: { target: c } }, rng);
   eq([g.B[c], g.P[c]], [0, 0], "защита снимает выстрел");
 }
+{ // знак «В тебя стреляли — доктор спас» видит только спасённый
+  const { g } = setup(5, 3);
+  const maf = who(g, "mafia"), doc = who(g, "doctor"), [c, c2] = civils(g);
+  const r = M.startAction(g); if (!r.ok) throw new Error(r.error);
+  const inputs = {};
+  for (const pid of M.alive(g)) {
+    const st = M.secretTargets(g, pid);
+    const t = pid === maf || pid === doc ? c : st[0];
+    const ch = M.checkAct(g, pid, { vote: null, target: t });
+    if (!ch.ok) throw new Error(ch.error);
+    inputs[`act:${g.actionNo}:${pid}`] = ch.value;
+  }
+  M.closeAction(g, inputs);
+  eq(g.stage, "result", "после действия — итог");
+  eq(M.playerView(g, c, inputs).me.savedLast, true, "спасённый видит «доктор спас»");
+  eq(M.playerView(g, c, inputs).me.shotLast, false, "у спасённого нет знака выстрела");
+  for (const pid of [maf, doc, c2]) eq(M.playerView(g, pid, inputs).me.savedLast, false, `«доктор спас» не видит ${g.roles[pid]}`);
+}
 { // выстрел + подозрение + голос на одном мирном → выбит
   const { g, rng } = setup(5, 4);
   const maf = who(g, "mafia"), det = who(g, "detective"), doc = who(g, "doctor"), [c, c2] = civils(g);
