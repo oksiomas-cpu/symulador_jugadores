@@ -4,13 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "vite",
-    "build": "npm run validate:capsules && npm run validate:game3 && npm run liverun:game3 && npm run validate:game4 && npm run test:mafia && vite build",
+    "build": "npm run validate:capsules && npm run validate:game3 && npm run liverun:game3 && npm run validate:game4 && npm run test:mafia && npm run test:mafia-train && vite build",
     "preview": "vite preview",
     "validate:game3": "node scripts/validate-game3.mjs",
     "liverun:game3": "node scripts/liverun-game3.mjs",
     "validate:capsules": "node scripts/validate-action-capsules.mjs",
     "validate:game4": "node scripts/validate-game4.mjs",
-    "test:mafia": "node scripts/test-mafia.mjs"
+    "test:mafia": "node scripts/test-mafia.mjs",
+    "test:mafia-train": "node scripts/test-mafia-train.mjs"
   },
   "dependencies": {
     "react": "^18.2.0",
