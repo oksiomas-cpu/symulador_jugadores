@@ -10,9 +10,25 @@ import {
 } from "./mafiaPrep.js";
 
 const KEY = "mafia_prep_v1";
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null") || {}; } catch (e) { return {}; } };
-const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* приватный режим */ } };
+// Taller de Lengua (ступень kurs «mafia1»): прогресс — в профиле ученика (тот же ключ, что у модуля 1, данные модуля не трогаем),
+// шаг = раздел комнаты, блок «mf-<раздел>»; дома открыты только разделы, которые задала Оксана.
+const TLC = typeof window !== "undefined" ? (window.__TALLER__ || null) : null;
+const tlProfile = () => { try { const o = JSON.parse(localStorage.getItem(TLC.key) || "null"); return (o && o.profiles && (o.profiles[TLC.nick] || o.profiles[o.cur])) || {}; } catch (e) { return {}; } };
+const load = () => {
+  if (TLC) return tlProfile().mafiaPrep || {};
+  try { return JSON.parse(localStorage.getItem(KEY) || "null") || {}; } catch (e) { return {}; }
+};
+const save = (v) => {
+  try {
+    if (!TLC) { localStorage.setItem(KEY, JSON.stringify(v)); return; }
+    const p = tlProfile(); p.mafiaPrep = v; p.blocks = p.blocks || {};
+    Object.keys(v.done || {}).forEach((k) => { const id = "mf-" + k.split(":")[1]; if (!(p.blocks[id] && p.blocks[id].stars)) p.blocks[id] = { stars: 1, t: Date.now() }; });
+    localStorage.setItem(TLC.key, JSON.stringify({ v: (TLC.state && TLC.state.v) || 1, cur: TLC.nick, profiles: { [TLC.nick]: p } }));
+  } catch (e) { /* приватный режим */ }
+};
+const allowed = (id) => !(TLC && Array.isArray(TLC.allowSteps) && !TLC.lesson) || TLC.allowSteps.includes("mf-" + id);
 const firstName = () => {
+  if (TLC && TLC.nick && !TLC.preview) return TLC.nick;
   try { const p = JSON.parse(localStorage.getItem("mafia_player_v1") || "null"); if (p && p.name) return p.name; } catch (e) { /* ничего */ }
   try { const u = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user; if (u && u.first_name) return u.first_name; } catch (e) { /* ничего */ }
   return "";
@@ -53,7 +69,7 @@ export function MafiaPrep({ onBack }) {
     <>
       <header className="mf-header">
         <div><div className="mf-kicker">Тайная комната</div><h1>Мафия</h1></div>
-        <button className="mf-choice mf-small" onClick={screen === "menu" || screen === "setup" ? onBack : back}>{screen === "menu" || screen === "setup" ? "‹ Выйти" : "‹ Комната"}</button>
+        {(onBack || !(screen === "menu" || screen === "setup")) && <button className="mf-choice mf-small" onClick={screen === "menu" || screen === "setup" ? onBack : back}>{screen === "menu" || screen === "setup" ? "‹ Выйти" : "‹ Комната"}</button>}
       </header>
       <div style={{ display: "flex", justifyContent: "flex-end", margin: "-4px 0 8px" }}><RulesButton tab="game" /></div>
     </>
@@ -85,13 +101,13 @@ export function MafiaPrep({ onBack }) {
       <div className="mf-personal"><Art name={role.icon} size={33} /><strong>{st.name} · {role.name}</strong>
         <button className="mf-choice mf-small" onClick={() => setScreen("setup")}>Сменить</button></div>
       {SECTIONS.map((s) => (
-        <button key={s.id} className="mf-card" onClick={() => setScreen(s.id)} style={{ display: "flex", gap: 12, alignItems: "center", width: "100%", textAlign: "left", cursor: "pointer" }}>
+        <button key={s.id} className="mf-card" disabled={!allowed(s.id)} title={allowed(s.id) ? undefined : "🔒 Этот раздел задаст учитель"} onClick={() => setScreen(s.id)} style={{ display: "flex", gap: 12, alignItems: "center", width: "100%", textAlign: "left", cursor: allowed(s.id) ? "pointer" : "default", opacity: allowed(s.id) ? 1 : 0.4 }}>
           <span style={{ fontSize: 28 }}>{s.icon}</span>
           <span style={{ flex: 1 }}><b>{s.title}</b><br /><span style={{ color: C.soft, fontSize: 14 }}>{s.sub}</span></span>
           {st.done && st.done[`${st.role}:${s.id}`] ? <span style={{ color: C.ok, fontWeight: 800 }}>✓</span> : <span style={{ color: C.soft }}>›</span>}
         </button>
       ))}
-      <Btn kind="line" onClick={() => { window.location.search = "?mafia=train"; }}>🎯 Сыграть партию с ботами</Btn>
+      {!TLC && <Btn kind="line" onClick={() => { window.location.search = "?mafia=train"; }}>🎯 Сыграть партию с ботами</Btn>}
     </Page>
   );
 

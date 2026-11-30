@@ -8,7 +8,18 @@ const KEY = "mafia_dict_words_v1";
 export function readMafiaDict() { try { const a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function write(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { /* приватный режим */ } }
 export const inMafiaDict = (k) => readMafiaDict().some((w) => w.k === k);
-export function addMafiaWord(w, ctx) { const a = readMafiaDict(); if (!a.some((x) => x.k === w.k)) { a.unshift({ k: w.k, ru: w.ru, lemma: w.lemma || "", ctx: ctx || w.ctx || "", src: "mafia", addedAt: new Date().toISOString() }); write(a); } }
+export function addMafiaWord(w, ctx, form) {
+  const a = readMafiaDict();
+  if (!a.some((x) => x.k === w.k)) { a.unshift({ k: w.k, ru: w.ru, lemma: w.lemma || "", ctx: ctx || w.ctx || "", src: "mafia", addedAt: new Date().toISOString() }); write(a); }
+  // В Taller de Lengua (тайная комната как ступень курса глаголов) слово уходит в общий словарь ученика на сервере.
+  const C = typeof window !== "undefined" ? window.__TALLER__ : null;
+  if (C && !C.preview) {
+    try {
+      fetch("/api/dict/add", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ w: form || w.k, phrase: ctx || "", trainer: C.trainer || "kurs", item: C.level || "", studentId: C.lesson ? C.studentId : undefined }) });
+    } catch (e) { /* без сети */ }
+  }
+}
 export function removeMafiaWord(k) { write(readMafiaDict().filter((w) => w.k !== k)); }
 
 // Поиск слов Мафии в любой испанской строке: формы «nuevo/nueva» ищутся по отдельности.
