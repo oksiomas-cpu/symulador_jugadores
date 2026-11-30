@@ -60,6 +60,7 @@ export function MafiaTrain() {
         <Card><H>Как ты говоришь о себе</H><Chip on={s.gender === "m"} onClick={() => setSetup({ ...s, gender: "m" })}>Я — он</Chip><Chip on={s.gender === "f"} onClick={() => setSetup({ ...s, gender: "f" })}>Я — она</Chip></Card>
         <Btn disabled={!s.gender || !s.name.trim()} onClick={() => { try { localStorage.setItem("mafia_gender_v1", JSON.stringify(s.gender)); } catch (e) { /* ничего */ } ref.current = BOT.newTraining({ ...s, name: s.name.trim() }); setUi({}); rerender(); }}>Начать тренировку</Btn>
         <RulesButton tab="train" wide />
+        <button className="mf-btn is-line" onClick={() => { window.location.search = "?mafia=prep"; }}>🗝 Тайная комната: дневник твоей роли</button>
         <Btn kind="line" onClick={() => { window.location.search = "?mafia"; }} style={{ textAlign: "center" }}>← К живой игре</Btn>
       </Page>
     );

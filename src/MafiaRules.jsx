@@ -175,9 +175,9 @@ export function GameWords({ lines }) {
 
 // Фраза с отдельной кнопкой ▶ справа (Оксана, 30.11): по тексту нажимаются слова (перевод),
 // а «сказал(а)» — только большой кнопкой, чтобы пальцем не попадать в словарь.
-export function SayRow({ es, onSay, label = "сказал(а)", done = false }) {
+export function SayRow({ es, onSay, label = "сказал(а)", done = false, doneText = "✓ в истории" }) {
   return <div className="mf-phrase" style={{ display: "flex", alignItems: "center", gap: 10, cursor: "default", opacity: done ? 0.6 : 1 }}>
-    <div className="mf-feed-es" lang="es" style={{ flex: 1, minWidth: 0 }}><TapText text={es} />{done && <div style={{ fontSize: 13, color: "#206348" }}>✓ в истории</div>}</div>
+    <div className="mf-feed-es" lang="es" style={{ flex: 1, minWidth: 0 }}><TapText text={es} />{done && <div style={{ fontSize: 13, color: "#206348" }}>{doneText}</div>}</div>
     <button type="button" onClick={onSay} aria-label={label} style={{ flexShrink: 0, width: 64, minHeight: 56, borderRadius: 14, border: "none", background: "#206348", color: "#fff", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1.1 }}>
       <span style={{ fontSize: 22 }}>▶</span><span style={{ fontSize: 11 }}>{label}</span>
     </button>
