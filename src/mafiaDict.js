@@ -13,7 +13,7 @@ export function removeMafiaWord(k) { write(readMafiaDict().filter((w) => w.k !==
 
 // Поиск слов Мафии в любой испанской строке: формы «nuevo/nueva» ищутся по отдельности.
 const FORMS = [];
-[...MAFIA_WORDS, ...MAFIA_GLOSS].forEach((w) => w.k.split("/").map((f) => f.trim()).filter((f) => f.length > 1).forEach((f) => FORMS.push([f.toLowerCase(), w])));
+[...MAFIA_WORDS, ...MAFIA_GLOSS].forEach((w) => w.k.split("/").map((f) => f.trim()).filter((f) => f.length > 0).forEach((f) => FORMS.push([f.toLowerCase(), w])));
 FORMS.sort((a, b) => b[0].length - a[0].length);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const RE = FORMS.length ? new RegExp(`(?<![\\p{L}])(${FORMS.map((f) => esc(f[0])).join("|")})(?![\\p{L}])`, "giu") : null;

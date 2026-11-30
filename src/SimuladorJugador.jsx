@@ -14,6 +14,7 @@ import {
 } from "./game4Data.js";
 import IntrusoTrainer, { OpLine } from "./IntrusoTrainer.jsx";
 import { StoryPlayer, audio4 } from "./StoryAudio.jsx";
+import { MafiaPrep } from './MafiaPrep';
 // v2.9 — история допроса над вопросом (новые ответы сверху)
 // v2.37 — Этап 3 Шаг 2: мост playerId↔tgId — Live Game берёт tgId/имя из Telegram (getTg) и передаёт в join
 
@@ -2377,10 +2378,12 @@ const KURS_FLOORS = [
 ];
 function CursoVerbos({ acc, status, tgId, onBack }) {
   const [open, setOpen] = useState(null);
+  const [prep, setPrep] = useState(false); // тайная комната «Мафии» (Оксана 30.11.2026)
   const [locked, setLocked] = useState(false);
   const [note, setNote] = useState("");
   if (locked) return <LockedScreen status={status} onBack={() => setLocked(false)} />;
   if (open) return <KursModuleFrame mod={open} tgId={tgId} onClose={() => setOpen(null)} />;
+  if (prep) return <MafiaPrep onBack={() => setPrep(false)} />;
   const first = KURS_MODULES[0];
   function openModule(module, number) {
     if (module && !acc[module.gate]) { setLocked(true); return; }
@@ -2421,6 +2424,10 @@ function CursoVerbos({ acc, status, tgId, onBack }) {
         </div>
       </section>
       <p className="ci-note" aria-live="polite">{note || "Остальные модули готовятся"}</p>
+      <div className="ci-module-start" style={{ marginTop: 14 }}>
+        <div><small>Отдельная дверь</small><h2>🗝 Тайная комната</h2><small>Подготовка к игре «Мафия» · ser, estar, hay</small></div>
+        <button type="button" className="ci-primary" onClick={() => setPrep(true)}>Войти →</button>
+      </div>
     </main>
   );
 }
