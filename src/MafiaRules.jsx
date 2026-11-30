@@ -155,7 +155,7 @@ export function TapText({ text, ctx }) {
         <b>{w.k}</b>{w.lemma ? <span style={{ color: "#5b7a6c" }}> · {w.lemma}</span> : null} — {w.ru}
         <span style={{ display: "block", marginTop: 6 }}>
           {has ? <span style={{ color: "#28674c", fontWeight: 700 }}>✓ в «Моём словаре»</span>
-            : <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); e.preventDefault(); addMafiaWord(w, ctx || text); bump((x) => x + 1); }}
+            : <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); e.preventDefault(); addMafiaWord(w, ctx || text, splitWords(text)[open].t); bump((x) => x + 1); }}
                 style={{ display: "inline-block", padding: "4px 12px", borderRadius: 999, border: "1.5px solid #A81B3E", color: "#A81B3E", fontWeight: 700, cursor: "pointer" }}>+ Mi diccionario</span>}
         </span>
       </span>); })()}
