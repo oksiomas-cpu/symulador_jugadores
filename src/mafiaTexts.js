@@ -305,3 +305,27 @@ export const ROLE_HINTS = {
 };
 export const GHOST_HINT = "Тебя выбили, но ты в игре: говори, спрашивай, обвиняй, помогай городу словом. Голоса и тайного хода у тебя больше нет.";
 export const MARKS_HINT = "Свои метки видишь только ты. Рассказать о них или нет — и правду или нет — решаешь сам.";
+
+// ---------- Слова Мафии для «Mi diccionario» (решение Оксаны 30.11) ----------
+// Русский перевод на пульте остаётся, а слова уходят в общий словарь, чтобы их тренировать в играх словаря.
+// Строка слова: «форма — перевод · начальная форма» → { k, ru, lemma, ctx, src: "mafia" }.
+function collectMafiaWords() {
+  const out = [], seen = {};
+  const neutral = (t) => String(t).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, "$1/$2");
+  const add = (ph) => {
+    if (!ph || !Array.isArray(ph.words)) return;
+    ph.words.forEach((line) => {
+      const m = String(line).match(/^(.+?)\s+—\s+(.+?)(?:\s+·\s+(.+))?$/);
+      if (!m) return;
+      const k = m[1].trim();
+      if (seen[k]) return; seen[k] = 1;
+      out.push({ k, ru: m[2].trim(), lemma: (m[3] || "").trim(), ctx: neutral(ph.es || ""), src: "mafia" });
+    });
+  };
+  [VISITKA, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, GHOST_PHRASES, REVEAL].forEach((arr) => arr.forEach(add));
+  Object.values(SPEECHES).forEach((byCircle) => Object.values(byCircle).forEach((arr) => (arr || []).forEach(add)));
+  Object.values(ELIMINATION).forEach(add);
+  QUESTION_TOPICS.forEach((t) => (t.questions || []).forEach(add));
+  return out;
+}
+export const MAFIA_WORDS = collectMafiaWords();

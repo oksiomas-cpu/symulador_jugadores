@@ -120,15 +120,36 @@ function onKnowClaim(T, who, target) {
 }
 
 // ---------- выступление бота ----------
+// Визитки ботов (Оксана 29.11): у каждого бота за столом своя, без повторов —
+// игрок, читая их, тренирует своё представление. Шаблоны V1–V8: имя, откуда, чем занимается, что любит.
+// {муж.|жен.} — по роду бота. N — имя.
 const BOT_VISIT = [
-  (n) => ({ es: `Hola, me llamo ${n}. Soy de Sevilla y vivo en Madrid.`, ru: `Привет, меня зовут ${n}. Я из Севильи, живу в Мадриде.` }),
-  (n) => ({ es: `Soy ${n}. Estoy aquí porque quiero hablar español.`, ru: `Я ${n}. Я здесь, потому что хочу говорить по-испански.` }),
-  (n) => ({ es: `Me llamo ${n}. Me gusta el cine, pero no me gusta perder.`, ru: `Меня зовут ${n}. Мне нравится кино, но не нравится проигрывать.` }),
-  (n) => ({ es: `Soy de Valencia. En mi ciudad hay playa y paella.`, ru: `Я из Валенсии. В моём городе есть пляж и паэлья.` }),
+  ["Hola, me llamo N. Soy de Sevilla y vivo en Madrid. Soy {camarero|camarera} y me gusta bailar.", "Привет, меня зовут N. Я из Севильи, живу в Мадриде. {Работаю официантом|Работаю официанткой}, люблю танцевать."],
+  ["Soy N. Soy de Valencia. En mi ciudad hay playa y paella. Me gusta nadar.", "Я N. Я из Валенсии. В моём городе есть пляж и паэлья. Люблю плавать."],
+  ["Me llamo N. Soy {médico|médica} y trabajo en un hospital. Me gusta el cine, pero no me gusta perder.", "Меня зовут N. Я врач, работаю в больнице. Люблю кино, но не люблю проигрывать."],
+  ["Hola a todos. Soy N. Soy {nuevo|nueva} en el club y estoy {contento|contenta} de jugar.", "Всем привет. Я N. {Я новенький|Я новенькая} в клубе и {рад|рада} играть."],
+  ["Soy N. Soy de Bilbao. Estoy aquí porque quiero hablar español con amigos.", "Я N. Я из Бильбао. Я здесь, потому что хочу говорить по-испански с друзьями."],
+  ["Me llamo N. Soy {profesor|profesora} de música. Me gusta cantar, pero hoy estoy un poco {cansado|cansada}.", "Меня зовут N. Я преподаю музыку. Люблю петь, но сегодня {немного устал|немного устала}."],
+  ["Soy N. No soy {famoso|famosa}, pero tengo un secreto.", "Я N. {Я не знаменит|Я не знаменита}, но у меня есть секрет."],
+  ["Hola, soy N. Soy de Granada. En mi ciudad hay montañas y mucha historia.", "Привет, я N. Я из Гранады. В моём городе есть горы и много истории."],
+  ["Me llamo N. Soy estudiante y vivo con mi familia. Me gusta leer libros de detectives.", "Меня зовут N. {Я студент|Я студентка}, живу с семьёй. Люблю читать детективы."],
+  ["Soy N. Soy {cocinero|cocinera}. Me gusta comer bien y hablar mucho.", "Я N. Я повар. Люблю вкусно поесть и много говорить."],
+  ["Me llamo N. Soy de Barcelona y trabajo en una oficina. Los fines de semana estoy en la playa.", "Меня зовут N. Я из Барселоны, работаю в офисе. По выходным я на пляже."],
+  ["Hola, me llamo N. Soy {abogado|abogada}. Siempre digo la verdad... ¿o no?", "Привет, меня зовут N. Я адвокат. Я всегда говорю правду… или нет?"],
+  ["Soy N. Soy de Salamanca. En mi ciudad hay una universidad muy antigua. Me gusta jugar al ajedrez.", "Я N. Я из Саламанки. В моём городе есть очень старый университет. Люблю играть в шахматы."],
+  ["Me llamo N. Soy taxista y conozco todas las calles de Madrid.", "Меня зовут N. {Я таксист|Я таксистка}, знаю все улицы Мадрида."],
 ];
+function botVisit(T, b) {
+  T.visitUsed = T.visitUsed || [];
+  let free = BOT_VISIT.map((_, i) => i).filter((i) => !T.visitUsed.includes(i));
+  if (!free.length) { T.visitUsed = []; free = BOT_VISIT.map((_, i) => i); }
+  const i = pick(free, T.rng); T.visitUsed.push(i);
+  const n = nm(T, b), gen = T.gen[b];
+  return { es: genderize(BOT_VISIT[i][0].replace("N", n), gen), ru: genderize(BOT_VISIT[i][1].replace("N", n), gen) };
+}
 export function botSpeech(T, b) {
   const g = T.g, rng = T.rng, role = roleOf(T, b);
-  if (g.circle === 1) return pick(BOT_VISIT, rng)(nm(T, b));
+  if (g.circle === 1) return botVisit(T, b);
   if (isGhost(T, b)) {
     const t = topSuspect(T, b);
     if (t.pid && t.score >= THR) { onAccuse(T, b, t.pid); return { es: `Desde fuera veo mejor. Creo que ${nm(T, t.pid)} es de la mafia.`, ru: `Со стороны мне виднее. Думаю, ${nm(T, t.pid)} — мафия.` }; }
