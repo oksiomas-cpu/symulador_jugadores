@@ -6,6 +6,7 @@
 // ============================================================
 import React, { useRef, useState } from "react";
 import { Art, Avatar, Marks, Seat } from "./mafia-ui.jsx";
+import { RulesButton, TapText, GameWords } from "./MafiaRules.jsx";
 import * as M from "../api/_mafiaEngine.js";
 import * as BOT from "./mafiaBots.js";
 import { VISITKA, SPEECHES, GHOST_PHRASES, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ROLE_HINTS, GHOST_HINT, MARKS_HINT } from "./mafiaTexts.js";
@@ -37,7 +38,7 @@ function Btn({ children, onClick, disabled, kind = "main", style }) {
 const Chip = ({ on, onClick, children, disabled }) => <button className="mf-choice" onClick={onClick} disabled={disabled} aria-pressed={!!on}>{children}</button>;
 const Phrase = ({ es, ru, onClick }) => (
   <button className="mf-phrase" onClick={onClick}>
-    <div className="mf-feed-es" lang="es">{es}</div>
+    <div className="mf-feed-es" lang="es"><TapText text={es} /></div>
     {ru && <div className="mf-translation">{ru}</div>}
   </button>
 );
@@ -63,6 +64,7 @@ export function MafiaTrain() {
           {s.role === "civil" && <div style={{ fontSize: 13, color: C.inkSoft, marginTop: 4 }}>При 3 игроках мирных нет: только мафия, доктор и детектив.</div>}</Card>
         <Card><H>Как ты говоришь о себе</H><Chip on={s.gender === "m"} onClick={() => setSetup({ ...s, gender: "m" })}>Я — он</Chip><Chip on={s.gender === "f"} onClick={() => setSetup({ ...s, gender: "f" })}>Я — она</Chip></Card>
         <Btn disabled={!s.gender || !s.name.trim()} onClick={() => { try { localStorage.setItem("mafia_gender_v1", JSON.stringify(s.gender)); } catch (e) { /* ничего */ } ref.current = BOT.newTraining({ ...s, name: s.name.trim() }); setUi({}); rerender(); }}>Начать тренировку</Btn>
+        <RulesButton tab="train" wide />
         <Btn kind="line" onClick={() => { window.location.search = "?mafia"; }} style={{ textAlign: "center" }}>← К живой игре</Btn>
       </Page>
     );
@@ -93,6 +95,7 @@ export function MafiaTrain() {
         <span className="mf-stage">{stage}</span>
         <button className="mf-choice mf-small" onClick={restart}>Заново</button>
       </header>
+      <div style={{ display: "flex", justifyContent: "flex-end", margin: "-4px 0 8px" }}><RulesButton tab="train" /></div>
       {myRole && <div className="mf-personal">
         <Art name={ROLE[myRole].icon} size={33} /><strong>Ты — {ROLE[myRole].name}</strong>
         {iAmGhost ? <><Art name="role-ghost" size={26} /> Фантом</> : <Marks wounds={g.B[ME]} suspicions={g.P[ME]} />}
@@ -117,7 +120,7 @@ export function MafiaTrain() {
             {avatar(x.who)}
             <div className="mf-feed-copy">
               <strong>{x.kind === "ask" ? `${nm(x.who)} → ${nm(x.to)}` : x.kind === "answer" ? `${nm(x.who)} отвечает` : nm(x.who)}</strong>
-              <div className="mf-feed-es" lang="es">{x.es}</div>
+              <div className="mf-feed-es" lang="es"><TapText text={x.es} /></div>
               {x.ru && <div className="mf-translation">{x.ru}</div>}
             </div>
           </div>
@@ -144,6 +147,7 @@ export function MafiaTrain() {
           {T.lies.filter((l) => l.who === mafia).length ? T.lies.filter((l) => l.who === mafia).map((l, i) => <div key={i} style={{ padding: "5px 0" }}>🎭 {l.text}</div>) : <div style={{ color: C.inkSoft }}>Мафия почти не врала — её выдавали только голоса.</div>}
         </Card>
         {T.myGuesses.length > 0 && <Card><H>Твои догадки</H>{T.myGuesses.map((x, i) => <div key={i}>Действие {x.n}: {nm(x.pid)} {x.pid === mafia ? "✅" : "✖️"}</div>)}</Card>}
+        <GameWords lines={T.feed.map((x) => x.es)} />
         <Btn onClick={restart}>Ещё тренировка</Btn>
       </Page>
     );
@@ -269,10 +273,11 @@ export function MafiaTrain() {
         {qq && !ui.answered ? (
           <Card style={{ borderColor: C.gold, borderWidth: 2 }}>
             <H>{avatar(turn.asker)} Тебя спрашивает {nm(turn.asker)}</H>
-            <div style={{ fontSize: 18, fontWeight: 700 }}>{qq.es}</div><div style={{ color: C.inkSoft, marginBottom: 8 }}>{qq.ru}</div>
+            <div style={{ fontSize: 18, fontWeight: 700 }}><TapText text={qq.es} /></div><div style={{ color: C.inkSoft, marginBottom: 8 }}>{qq.ru}</div>
             <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Проговори ответ вслух — правду или ложь, решаешь ты — и нажми его.</div>
             <div style={{ fontWeight: 700, margin: "6px 0" }}>Sí…</div>{qq.si.map((t, i) => <Phrase key={"s" + i} es={gz(t)} onClick={() => { push(ME, gz(t), "", "answer"); setUi({ ...ui, answered: true }); }} />)}
             <div style={{ fontWeight: 700, margin: "6px 0" }}>No…</div>{qq.no.map((t, i) => <Phrase key={"n" + i} es={gz(t)} onClick={() => { push(ME, gz(t), "", "answer"); setUi({ ...ui, answered: true }); }} />)}
+            <Btn kind="line" onClick={() => setUi({ ...ui, answered: true })}>Ответил(а) своими словами</Btn>
           </Card>
         ) : <Btn onClick={next}>Дальше ▶</Btn>}
       </Page>
@@ -322,7 +327,7 @@ export function MafiaTrain() {
   );
   return (
     <Page>{header}<Feed />
-      {!said && <Card style={{ borderColor: C.raspberry, borderWidth: 2 }}><H>{avatar(ME)} Твоя очередь{iAmGhost ? " · фантом" : ""}</H>{iAmGhost && <div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 6 }}>{GHOST_HINT}</div>}<div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 6 }}>Выбери фразу, проговори её вслух и нажми.</div>{speechBlock}</Card>}
+      {!said && <Card style={{ borderColor: C.raspberry, borderWidth: 2 }}><H>{avatar(ME)} Твоя очередь{iAmGhost ? " · фантом" : ""}</H>{iAmGhost && <div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 6 }}>{GHOST_HINT}</div>}<div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 6 }}>Проговори фразу вслух и нажми её — она попадёт в историю. Можно сказать своё — тогда нажми «Сказал(а) своими словами».</div>{speechBlock}{(g.circle <= 2 || iAmGhost || ui.move) && <Btn kind="line" onClick={() => setUi({ ...ui, said: true })}>Сказал(а) своими словами</Btn>}</Card>}
       {askBlock}
       {said && (!canAsk || ui.asked) && <Btn onClick={next}>Дальше ▶</Btn>}
     </Page>

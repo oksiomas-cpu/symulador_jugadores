@@ -4,6 +4,7 @@ import {
   readDictionaryLocal, writeDictionaryLocal, dictionaryCloudCall,
   labelFor, translationFor, chapterTitle,
 } from "./libroVivoDictionary.js";
+import { readMafiaDict, removeMafiaWord } from "./mafiaDict.js";
 
 // ============================================================
 // МОЙ СЛОВАРЬ — личный список глагольных конструкций игрока,
@@ -29,6 +30,9 @@ export default function MiDiccionario({ onBack, onOpenLibro, tgId = null }) {
   const [tab, setTab] = useState("words");
   const [stats, setStats] = useState(() => readStatsLocal());
   const [kurs, setKurs] = useState(() => KURS.map(m => ({ ...m, dict: kursLocal(m.key) })));
+  // слова «Мафии», которые человек сам добавил, нажав на слово (решение Оксаны 30.11)
+  const [mafia, setMafia] = useState(() => readMafiaDict());
+  const dropMafia = (k) => { removeMafiaWord(k); setMafia(readMafiaDict()); };
 
   useEffect(() => {
     loadStats(tgId).then(setStats);
@@ -73,6 +77,7 @@ export default function MiDiccionario({ onBack, onOpenLibro, tgId = null }) {
   const seenK = {};
   sorted.forEach(it => { const k = labelFor(it.chapterId, it.verbId); if (!seenK[k]) { seenK[k] = 1; words.push({ k, ru: translationFor(it.chapterId, it.verbId) || "", src: "libro" }); } });
   kurs.forEach(m => m.dict.forEach(d => { if (d && d.w && !seenK[d.w]) { seenK[d.w] = 1; words.push({ k: d.w, ru: d.ru || "", lemma: d.lemma || "", ctx: d.ctx || "", src: m.id }); } }));
+  mafia.forEach(d => { if (!seenK[d.k]) { seenK[d.k] = 1; words.push(d); } });
   const total = words.length;
   const stLabel = k => ({ new: "новое", learning: "учу", known: "знаю" }[(stats[k] && stats[k].st) || "new"]);
   const tabBtn = (id, label) => (
@@ -100,7 +105,7 @@ export default function MiDiccionario({ onBack, onOpenLibro, tgId = null }) {
 
         {tab === "words" && !loading && total === 0 && (
           <div style={{ background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 16, padding: "22px 18px", textAlign: "center", color: C.inkSoft, fontSize: 14.5, lineHeight: 1.6 }}>
-            Здесь появятся слова, которые ты сохранишь: в Libro Vivo (нажми на подчёркнутое слово и выбери «+ добавить в словарь») и в курсе глаголов («+ Mi diccionario»).
+            Здесь появятся слова, которые ты сохранишь: в Libro Vivo (нажми на подчёркнутое слово и выбери «+ добавить в словарь»), в курсе глаголов («+ Mi diccionario») и в игре «Мафия» (нажми на подчёркнутое слово).
           </div>
         )}
 
@@ -123,6 +128,25 @@ export default function MiDiccionario({ onBack, onOpenLibro, tgId = null }) {
                 </button>
               </div>
             ))}
+          </div>
+        )}
+
+        {tab === "words" && !loading && mafia.length > 0 && (
+          <div style={{ marginTop: 16 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "1.2px", color: C.goldDeep, textTransform: "uppercase", margin: "0 0 8px" }}>🎭 Игра «Мафия»</div>
+            <div style={{ display: "grid", gap: 10 }}>
+              {mafia.map(d => (
+                <div key={d.k} style={{ background: C.card, border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "13px 16px", boxShadow: "0 2px 10px rgba(61,43,31,0.06)", display: "flex", justifyContent: "space-between", gap: 10 }}>
+                  <div>
+                    <div style={{ fontSize: 16.5, fontWeight: 800, color: C.raspberry }}>{d.k}{d.lemma ? <span style={{ fontWeight: 600, color: C.inkSoft, fontSize: 13 }}> · {d.lemma}</span> : null}</div>
+                    <div style={{ fontSize: 14, color: C.ink, marginTop: 3 }}>{d.ru || "—"}</div>
+                    {d.ctx && <div style={{ fontSize: 12.5, color: C.inkSoft, marginTop: 4, fontStyle: "italic" }}>«{d.ctx}»</div>}
+                    <div style={{ fontSize: 11.5, color: C.inkSoft, marginTop: 6, textTransform: "uppercase", letterSpacing: ".3px" }}>{stLabel(d.k)}</div>
+                  </div>
+                  <button type="button" onClick={() => dropMafia(d.k)} title="Выучил — убрать из словаря" style={{ flexShrink: 0, alignSelf: "flex-start", background: "none", border: `1.5px solid ${C.line}`, color: C.inkSoft, borderRadius: 10, padding: "5px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: SERIF, whiteSpace: "nowrap" }}>✓ Выучено</button>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

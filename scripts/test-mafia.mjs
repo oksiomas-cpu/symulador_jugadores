@@ -296,6 +296,30 @@ function checkPrivacy(g, pid, inputs) {
   if (v.me && v.me.role && v.me.role !== myRole) bad("не та роль");
 }
 
+// история разговора (30.11): нажатая фраза попадает всем, чужая очередь и ответ без вопроса — отказ
+{
+  const g = M.newGame("1234", "hk");
+  const players = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, name: `Игрок${i}` }));
+  const rng = rngFrom(7);
+  M.startGame(g, players, rng); while (!M.circleDone(g)) M.nextSpeaker(g);
+  M.deal(g, rng); M.nextCircle(g, rng);
+  const sp = g.order[g.speakerIdx], other = g.order[(g.speakerIdx + 1) % g.order.length];
+  const inputs = {};
+  const r1 = M.checkSay(g, sp, inputs, { kind: "speech", es: "No soy de la mafia.", ru: "Я не мафия." });
+  if (!r1.ok) bad("выступление в свою очередь отклонено"); else inputs[`say:${g.circle}:${sp}:${r1.value.t}`] = r1.value;
+  if (M.checkSay(g, other, inputs, { kind: "speech", es: "Hola" }).ok) bad("выступление не в свою очередь принято");
+  if (M.checkSay(g, other, inputs, { kind: "answer", es: "Sí", to: sp }).ok) bad("ответ без вопроса принят");
+  inputs[`ask:${g.circle}:${sp}`] = { to: other, qid: "q", text: "¿Eres de la mafia?", t: Date.now() + 1 };
+  const r2 = M.checkSay(g, other, inputs, { kind: "answer", es: "No, no soy de la mafia.", to: sp });
+  if (!r2.ok) bad("ответ спрошенного отклонён"); else inputs[`say:${g.circle}:${other}:${r2.value.t + 2}`] = { ...r2.value, t: r2.value.t + 2 };
+  const talk = M.talkFor(g, inputs);
+  eq(talk.map((x) => x.kind), ["speech", "ask", "answer"], "порядок истории разговора");
+  const v = M.playerView(g, players[2].id, inputs);
+  eq((v.talk || []).length, 3, "история видна каждому игроку");
+  eq((M.hostView(g, inputs).talk || []).length, 3, "история видна ведущему");
+  console.log("  ✅ история разговора: фразы с пульта видны всем, проверки очереди работают");
+}
+
 for (const n of [3, 5, 7]) {
   const st = stats[n];
   console.log(`  ✅ ${n} игроков: ${st.games} партий до конца · мафия ${st.mafia} / город ${st.city} · в среднем кругов ${(st.sumCircle / Math.max(1, st.games)).toFixed(1)}, максимум ${st.maxCircle}${st.unfinished ? ` · не закончились за 200 действий: ${st.unfinished}` : ""}`);

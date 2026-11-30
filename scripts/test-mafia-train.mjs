@@ -35,6 +35,7 @@ for (const role of ["civil", "doctor", "detective", "mafia"]) {
               const sp = g.order[g.speakerIdx];
               if (sp !== BOT.ME) {
                 const s = BOT.botSpeech(T, sp); checkText(s.es, `речь ${g.roles[sp] || "визитка"}`);
+                if (g.circle === 1) { T._vis = T._vis || []; if (T._vis.includes(s.es.replace(/\b(Ana|Luis|Carmen|Diego|Lucía|Pablo)\b/, ""))) bad("визитки ботов повторяются"); T._vis.push(s.es.replace(/\b(Ana|Luis|Carmen|Diego|Lucía|Pablo)\b/, "")); if (/[{}|]/.test(s.es + s.ru)) bad(`род не подставлен: ${s.es}`); }
                 if (g.circle >= 2) {
                   const q = BOT.botAsk(T, sp); T.answered.push(q.to);
                   if (q.to !== BOT.ME) { const a = BOT.botAnswer(T, q.to, q.qid, sp); checkText(a.es, `ответ ${q.qid}`); if (a.lie && g.roles[q.to] !== "mafia") bad(`честный бот соврал: ${q.qid}`); }
