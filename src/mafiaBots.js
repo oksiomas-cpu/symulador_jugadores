@@ -7,7 +7,7 @@
 // Движок — общий: api/_mafiaEngine.js. Проверка: scripts/test-mafia-train.mjs.
 // ============================================================
 import * as M from "../api/_mafiaEngine.js";
-import { SPEECHES, REASONS_SUPPORT, REASONS_ACCUSE, QUESTION_TOPICS, ABOUT_MARKS } from "./mafiaTexts.js";
+import { SPEECHES, REASONS_SUPPORT, REASONS_ACCUSE, QUESTION_TOPICS, ABOUT_MARKS, topicsForCircle } from "./mafiaTexts.js";
 
 export const BOTS = [
   { name: "Ana", g: "f" }, { name: "Luis", g: "m" }, { name: "Carmen", g: "f" },
@@ -108,6 +108,9 @@ function onAccuse(T, who, target) {
   });
 }
 function onSupport(T, who, target) {
+  T.supported = T.supported || {};
+  T.supported[who] = T.supported[who] || {};
+  T.supported[who][target] = (T.supported[who][target] || 0) + 1;
   T.bots.forEach((b) => { if (b !== who && b !== target && T.sus[b][target] !== undefined) T.sus[b][target] = Math.max(0, T.sus[b][target] - 0.4); });
 }
 // «Я знаю, кто мафия: X» — если X сам честный бот, он точно знает, что это ложь
@@ -176,12 +179,43 @@ export function botSpeech(T, b) {
   if (accuse) {
     onAccuse(T, b, target);
     if (role === "mafia") T.lies.push({ who: b, text: `обвинил(а) ${nm(T, target)}, хотя мафия — он(а) сам(а)` });
-    const r = pick(REASONS_ACCUSE.filter((x) => !x.es.includes("…")), rng);
+    const r = reasonFor(T, b, target, true);
     return { es: `Creo que ${nm(T, target)} es de la mafia, porque ${r.es}`, ru: `Думаю, ${nm(T, target)} — мафия, потому что ${r.ru}` };
   }
   onSupport(T, b, target);
-  const r = pick(REASONS_SUPPORT, rng);
+  const r = reasonFor(T, b, target, false);
   return { es: `Creo que ${nm(T, target)} no es de la mafia, porque ${r.es}`, ru: `Думаю, ${nm(T, target)} не мафия, потому что ${r.ru}` };
+}
+
+// Причина в выступлении бота опирается на то, что было видно за столом (Оксана, 29.11):
+// кто кого обвинял и защищал, кто сколько говорил, кто не ответил. Кто за кого голосовал — тайна,
+// поэтому «всегда голосует против меня» / «голосует со мной» боты не говорят никогда.
+function reasonFor(T, b, target, accuse) {
+  const R = (id) => [...REASONS_SUPPORT, ...REASONS_ACCUSE].find((x) => x.id === id);
+  const feed = T.feed || [];
+  const said = (pid) => feed.filter((x) => x.who === pid && x.kind !== "ask").length;
+  const live = M.alive(T.g);
+  const avg = live.reduce((a, p) => a + said(p), 0) / Math.max(1, live.length);
+  const accusedMe = ((T.accused[target] || {})[b] || 0) > 0;
+  const defendedMe = (((T.supported || {})[target] || {})[b] || 0) > 0;
+  const askedTarget = feed.filter((x) => x.kind === "ask" && x.to === target).length;
+  const answeredTarget = feed.filter((x) => x.kind === "answer" && x.who === target).length;
+  const accT = Object.keys(T.accused[target] || {}), supT = Object.keys((T.supported || {})[target] || {});
+  const changed = accT.some((x) => supT.includes(x));
+  const defendsOften = supT.find((x) => ((T.supported[target] || {})[x] || 0) >= 2);
+  const opts = [];
+  if (accuse) {
+    if (accusedMe) opts.push(R("R9"));
+    if (askedTarget > answeredTarget) opts.push(R("R6"));
+    if (changed) opts.push(R("R11"));
+    if (defendsOften) { const r = R("R12"); opts.push({ ...r, es: r.es.replace("…", nm(T, defendsOften)), ru: r.ru.replace("…", nm(T, defendsOften)) }); }
+    if (said(target) > avg * 1.3 + 1) opts.push(R("R7"));
+    if (!opts.length) opts.push(said(target) > avg ? R("R7") : R("R8"));
+  } else {
+    if (defendedMe) opts.push(R("R4"));
+    opts.push(R("R1"), R("R2"), R("R3"));
+  }
+  return pick(opts, T.rng);
 }
 
 // ---------- вопросы ----------
@@ -191,7 +225,8 @@ export function askTargetsFor(T, asker) {
   return fresh.length ? fresh : others;
 }
 export function questionsFor(T, target) {
-  return isGhost(T, target) ? TRAIN_TOPICS.filter((t) => t.id === "fantasma") : TRAIN_TOPICS.filter((t) => t.id !== "fantasma");
+  const base = isGhost(T, target) ? TRAIN_TOPICS.filter((t) => t.id === "fantasma") : TRAIN_TOPICS.filter((t) => t.id !== "fantasma");
+  return topicsForCircle(base, T.g.circle);
 }
 export function botAsk(T, b) {
   const target = pick(askTargetsFor(T, b), T.rng);
@@ -240,7 +275,6 @@ export function botAnswer(T, b, qid, asker) {
       if (f.lastVote === asker) return maf ? say("no", 0, [], true) : say("si", 0);
       return say("no", 0);
     }
-    case "vot3": return maf ? say("si", 0) : (T.sus[b][asker] || 0) < THR ? say("si", 0) : say("no", 0);
     case "vot4": {
       if (maf) return say("si", 0, [nm(T, scapegoat(T, b))]);
       return ts.pid && ts.score >= THR ? say("si", 0, [nm(T, ts.pid)]) : say("no", 0);

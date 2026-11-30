@@ -2,6 +2,7 @@
 // и сам решает, добавлять ли его — уровни разные, лишние слова не нужны.
 // Хранится на устройстве: [{ k, ru, lemma, ctx, src: "mafia" }].
 import { MAFIA_WORDS } from "./mafiaTexts.js";
+import { MAFIA_GLOSS } from "./mafiaGloss.js";
 
 const KEY = "mafia_dict_words_v1";
 export function readMafiaDict() { try { const a = JSON.parse(localStorage.getItem(KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -12,11 +13,11 @@ export function removeMafiaWord(k) { write(readMafiaDict().filter((w) => w.k !==
 
 // Поиск слов Мафии в любой испанской строке: формы «nuevo/nueva» ищутся по отдельности.
 const FORMS = [];
-MAFIA_WORDS.forEach((w) => w.k.split("/").map((f) => f.trim()).filter((f) => f.length > 1).forEach((f) => FORMS.push([f.toLowerCase(), w])));
+[...MAFIA_WORDS, ...MAFIA_GLOSS].forEach((w) => w.k.split("/").map((f) => f.trim()).filter((f) => f.length > 1).forEach((f) => FORMS.push([f.toLowerCase(), w])));
 FORMS.sort((a, b) => b[0].length - a[0].length);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const RE = FORMS.length ? new RegExp(`(?<![\\p{L}])(${FORMS.map((f) => esc(f[0])).join("|")})(?![\\p{L}])`, "giu") : null;
-const BY = Object.fromEntries(FORMS);
+const BY = {}; FORMS.forEach(([f, w]) => { if (!BY[f]) BY[f] = w; }); // первая запись — из списков фраз, потом глоссарий
 // → [{ t: "текст" } | { t: "слово", w: запись }]
 export function splitWords(text) {
   const s = String(text || ""), out = [];

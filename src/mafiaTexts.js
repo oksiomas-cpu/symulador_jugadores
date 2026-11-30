@@ -220,10 +220,6 @@ export const QUESTION_TOPICS = [
     q("vot2", "¿Has votado por mí?", "Ты голосовал(а) против меня?",
       ["Sí, lo siento. Tengo mis razones."],
       ["No, he votado por otra persona."]),
-    q("vot3", "¿Quieres votar conmigo?", "Хочешь голосовать со мной?",
-      ["Sí, estoy de acuerdo contigo."],
-      ["No, no estoy de acuerdo contigo."],
-      ["contigo — с тобой"]),
     q("vot4", "¿Ya sabes por quién votar?", "Уже знаешь, за кого голосовать?",
       ["Sí, voy a votar por … ."],
       ["No, todavía no lo sé."],
@@ -249,7 +245,7 @@ export const QUESTION_TOPICS = [
       ["No, todavía no veo nada raro."],
       ["ver — видеть"]),
     q("opi5", "¿Me acusas a mí?", "Ты обвиняешь меня?",
-      ["Sí, porque siempre votas contra mí."],
+      ["Sí, porque me parece raro lo que dices."],
       ["No, solo hago preguntas."]),
   ] },
   { id: "estado", title: "Состояние", questions: [
@@ -329,3 +325,15 @@ function collectMafiaWords() {
   return out;
 }
 export const MAFIA_WORDS = collectMafiaWords();
+
+// ---------- С какого круга можно задать вопрос (Оксана, 29.11) ----------
+// Про метки, выстрелы и спасение — только после первого действия (с круга 3).
+// «Будешь голосовать / уже знаешь, за кого» — когда впереди голосование (с круга 3: следующее действие — второе).
+// «Голосовал(а) против меня? / Поменяешь голос?» — только после первого голосования (оно во втором действии → с круга 4).
+// Действует и у ботов, и в списке вопросов игрока — в тренировке и в живом пульте.
+// Вопрос «¿Quieres votar conmigo?» убран: договариваться о голосе нельзя (Оксана, 29.11).
+export const QUESTION_FROM = { mar1: 3, mar2: 3, mar3: 3, mar4: 3, mar5: 3, vot1: 3, vot4: 3, vot2: 4, vot5: 4 };
+export const questionOpen = (qid, circle) => (circle || 0) >= (QUESTION_FROM[qid] || 2);
+export const topicsForCircle = (topics, circle) => topics
+  .map((t) => ({ ...t, questions: (t.questions || []).filter((q) => questionOpen(q.id, circle)) }))
+  .filter((t) => t.questions.length);
