@@ -6,7 +6,7 @@
 // ============================================================
 import React, { useRef, useState } from "react";
 import { Art, Avatar, Marks, Seat } from "./mafia-ui.jsx";
-import { RulesButton, TapText, GameWords } from "./MafiaRules.jsx";
+import { RulesButton, TapText, GameWords, SayRow, SAY_HINT } from "./MafiaRules.jsx";
 import * as M from "../api/_mafiaEngine.js";
 import * as BOT from "./mafiaBots.js";
 import { VISITKA, SPEECHES, GHOST_PHRASES, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ROLE_HINTS, GHOST_HINT, MARKS_HINT } from "./mafiaTexts.js";
@@ -36,11 +36,7 @@ function Btn({ children, onClick, disabled, kind = "main", style }) {
   return <button className={`mf-btn ${kind === "line" ? "is-line" : ""}`} onClick={onClick} disabled={disabled} style={style}>{children}</button>;
 }
 const Chip = ({ on, onClick, children, disabled }) => <button className="mf-choice" onClick={onClick} disabled={disabled} aria-pressed={!!on}>{children}</button>;
-const Phrase = ({ es, ru, onClick }) => (
-  <button className="mf-phrase" onClick={onClick}>
-    <div className="mf-feed-es" lang="es"><TapText text={es} /></div>
-  </button>
-);
+const Phrase = ({ es, onClick, label }) => <SayRow es={es} onSay={onClick} label={label} />;
 
 export function MafiaTrain() {
   const ref = useRef(null);
@@ -185,6 +181,7 @@ export function MafiaTrain() {
       <Page>{header}
         {last.dB[ME] ? <Card><div className="mf-alert"><Art name="mark-wound" size={36} />В тебя выстрелили</div></Card> : null}
         {last.shot === ME && last.protect === ME ? <Card><div className="mf-alert"><Art name="mark-saved" size={36} />В тебя стреляли — доктор спас</div></Card> : null}
+        {last.protect === ME && (last.susp === ME || last.cityChoice === ME) ? <Card><div className="mf-alert"><Art name="mark-saved" size={36} />Тебя подозревали — доктор спас</div></Card> : null}
         {last.dP[ME] ? <Card><div className="mf-alert"><Art name="mark-suspect" size={36} />Тебя подозревают</div></Card> : null}
         <Card><H>Итог действия {r.n}</H>
           <div style={{ fontSize: 18, lineHeight: 1.5 }}>
@@ -284,9 +281,9 @@ export function MafiaTrain() {
           <Card style={{ borderColor: C.gold, borderWidth: 2 }}>
             <H>{avatar(turn.asker)} Тебя спрашивает {nm(turn.asker)}</H>
             <div style={{ fontSize: 18, fontWeight: 700 }}><TapText text={qq.es} /></div>
-            <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Проговори ответ вслух — правду или ложь, решаешь ты — и нажми его.</div>
-            <div style={{ fontWeight: 700, margin: "6px 0" }}>Sí…</div>{qq.si.map((t, i) => <Phrase key={"s" + i} es={gz(t)} onClick={() => { push(ME, gz(t), "", "answer"); setUi({ ...ui, answered: true }); }} />)}
-            <div style={{ fontWeight: 700, margin: "6px 0" }}>No…</div>{qq.no.map((t, i) => <Phrase key={"n" + i} es={gz(t)} onClick={() => { push(ME, gz(t), "", "answer"); setUi({ ...ui, answered: true }); }} />)}
+            <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Проговори ответ вслух — правду или ложь, решаешь ты — и жми ▶ справа.</div>
+            <div style={{ fontWeight: 700, margin: "6px 0" }}>Sí…</div>{qq.si.map((t, i) => <Phrase key={"s" + i} label="ответ" es={gz(t)} onClick={() => { push(ME, gz(t), "", "answer"); setUi({ ...ui, answered: true }); }} />)}
+            <div style={{ fontWeight: 700, margin: "6px 0" }}>No…</div>{qq.no.map((t, i) => <Phrase key={"n" + i} label="ответ" es={gz(t)} onClick={() => { push(ME, gz(t), "", "answer"); setUi({ ...ui, answered: true }); }} />)}
             <Btn kind="line" onClick={() => setUi({ ...ui, answered: true })}>Ответил(а) своими словами</Btn>
           </Card>
         ) : <Btn onClick={next}>Дальше ▶</Btn>}
@@ -326,7 +323,7 @@ export function MafiaTrain() {
       <div className="mf-seats">{targets.map((p) => seatChoice(p, ui.qTo === p, () => setUi({ ...ui, qTo: p, topic: null })))}</div>
       {ui.qTo && <div style={{ marginTop: 6 }}>{BOT.questionsFor(T, ui.qTo).map((t) => <Chip key={t.id} on={ui.topic === t.id} onClick={() => setUi({ ...ui, topic: t.id })}>{t.title}</Chip>)}</div>}
       {ui.qTo && ui.topic && BOT.questionsFor(T, ui.qTo).find((t) => t.id === ui.topic).questions.map((q) => (
-        <Phrase key={q.id} es={q.es} ru={q.ru} onClick={() => {
+        <Phrase key={q.id} label="спросить" es={q.es} onClick={() => {
           T.answered.push(ui.qTo);
           T.feed.push({ who: ME, to: ui.qTo, es: q.es, ru: q.ru, kind: "ask", circle: g.circle });
           const a = BOT.botAnswer(T, ui.qTo, q.id, ME); push(ui.qTo, a.es, "", "answer");
@@ -337,7 +334,7 @@ export function MafiaTrain() {
   );
   return (
     <Page>{header}<Feed />
-      {!said && <Card style={{ borderColor: C.raspberry, borderWidth: 2 }}><H>{avatar(ME)} Твоя очередь{iAmGhost ? " · фантом" : ""}</H>{iAmGhost && <div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 6 }}>{GHOST_HINT}</div>}<div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 6 }}>Проговори фразу вслух и нажми её — она попадёт в историю. Можно сказать своё — тогда нажми «Сказал(а) своими словами».</div>{speechBlock}{(g.circle <= 2 || iAmGhost || ui.move) && <Btn kind="line" onClick={() => setUi({ ...ui, said: true })}>Сказал(а) своими словами</Btn>}</Card>}
+      {!said && <Card style={{ borderColor: C.raspberry, borderWidth: 2 }}><H>{avatar(ME)} Твоя очередь{iAmGhost ? " · фантом" : ""}</H>{iAmGhost && <div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 6 }}>{GHOST_HINT}</div>}<div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 6 }}>Проговори фразу вслух и жми ▶ справа — она попадёт в историю. На слово нажимай, чтобы узнать перевод. Сказал(а) своё — жми «Сказал(а) своими словами».</div>{speechBlock}{(g.circle <= 2 || iAmGhost || ui.move) && <Btn kind="line" onClick={() => setUi({ ...ui, said: true })}>Сказал(а) своими словами</Btn>}</Card>}
       {askBlock}
       {said && (!canAsk || ui.asked) && <Btn onClick={next}>Дальше ▶</Btn>}
     </Page>

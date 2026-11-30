@@ -7,7 +7,7 @@
 // ============================================================
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Art, Avatar, Marks, Seat, playerIdentity } from "./mafia-ui.jsx";
-import { RulesButton, GameWords, TapText } from "./MafiaRules.jsx";
+import { RulesButton, GameWords, TapText, SayRow, SAY_HINT } from "./MafiaRules.jsx";
 import { topicsForCircle } from "./mafiaTexts.js";
 import { VISITKA, SPEECHES, GHOST_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE } from "./mafiaTexts.js";
 
@@ -50,7 +50,7 @@ const Empty = () => <div style={{ color: C.inkSoft, fontStyle: "italic" }}>Те�
 const GenderCtx = createContext(null);
 const genderize = (t, gen) => String(t).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (_, m, f) => gen === "m" ? m : gen === "f" ? f : `${m}/${f}`);
 // onPick: если задан, фразы — кнопки (нажал → фраза в общей истории разговора).
-function List({ items, onPick, picked }) {
+function List({ items, onPick, picked, label }) {
   const gen = useContext(GenderCtx);
   const g = (t) => genderize(t, gen);
   // Русского перевода под фразой нет (Оксана, 30.11): каждое слово нажимается — перевод и «+ Mi diccionario».
@@ -59,9 +59,7 @@ function List({ items, onPick, picked }) {
   if (onPick) return <div>{items.map((t, i) => {
     const es = g(typeof t === "string" ? t : t.es), ru = typeof t === "string" ? "" : (t.ru || "");
     const on = picked && picked.includes(es);
-    return <button key={i} className="mf-phrase" onClick={() => onPick(es, ru)} aria-pressed={!!on} style={{ display: "block", width: "100%", textAlign: "left", margin: "6px 0", opacity: on ? 0.6 : 1 }}>
-      {body(t)}{on && <div style={{ fontSize: 13, color: C.emerald }}>✓ в истории</div>}
-    </button>;
+    return <div key={i} style={{ margin: "6px 0" }}><SayRow es={es} onSay={() => onPick(es, ru)} done={!!on} label={label} /></div>;
   })}</div>;
   return <div>{items.map((t, i) => <div key={i} style={{ padding: "8px 0", borderBottom: i < items.length - 1 ? `1px dashed ${C.line}` : "none" }}>{body(t)}</div>)}</div>;
 }
@@ -425,9 +423,9 @@ function MafiaPlayerInner({ gender, setGender }) {
               {f ? <>
                 <div style={{ fontSize: 18, fontWeight: 700 }}><TapText text={f.q.es} /></div>
                 <div style={{ marginTop: 6, fontSize: 14, color: C.inkSoft }}>Отвечай сразу — правду или ложь, решаешь ты.</div>
-                <div style={{ fontSize: 14, color: C.inkSoft }}>Ответил(а) фразой с пульта — нажми её, она появится в истории. Своими словами — просто скажи.</div>
-                <div style={{ marginTop: 10 }}><b>Sí…</b><List items={f.q.si} onPick={(es) => say("answer", es, "", a.from)} picked={myPicked} /></div>
-                <div style={{ marginTop: 10 }}><b>No…</b><List items={f.q.no} onPick={(es) => say("answer", es, "", a.from)} picked={myPicked} /></div>
+                <div style={{ fontSize: 14, color: C.inkSoft }}>Ответил(а) фразой с пульта — жми ▶ справа, она появится в истории. На слово нажимай, чтобы узнать перевод. Своими словами — просто скажи.</div>
+                <div style={{ marginTop: 10 }}><b>Sí…</b><List items={f.q.si} onPick={(es) => say("answer", es, "", a.from)} picked={myPicked} label="ответ" /></div>
+                <div style={{ marginTop: 10 }}><b>No…</b><List items={f.q.no} onPick={(es) => say("answer", es, "", a.from)} picked={myPicked} label="ответ" /></div>
               </> : <div>Вопрос — устно. Отвечай правду или ложь.</div>}
             </Card>
           );
@@ -440,7 +438,7 @@ function MafiaPlayerInner({ gender, setGender }) {
             <Sub>Причины для обвинения (после porque …)</Sub><List items={REASONS_ACCUSE} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
             <Sub>О своих метках — можно сказать, можно промолчать</Sub><List items={ABOUT_MARKS} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
             <Sub>Твои фразы</Sub>
-            <div style={{ color: C.inkSoft, fontSize: 14 }}>{myTurn ? "Сказал(а) фразу с пульта — нажми её, она появится в истории. Можно своими словами — тогда просто говори." : "Это подсказка: прочитай и скажи вслух — можно своими словами."}</div>
+            <div style={{ color: C.inkSoft, fontSize: 14 }}>{myTurn ? SAY_HINT + " Можно своими словами — тогда просто говори." : "Это подсказка: прочитай и скажи вслух — можно своими словами."}</div>
             <List items={speech} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
             <details style={{ marginTop: 14 }}>
               <summary style={{ fontWeight: 700, color: C.goldDeep, cursor: "pointer" }}>Открыть роль — только в конце игры</summary>
@@ -451,7 +449,7 @@ function MafiaPlayerInner({ gender, setGender }) {
         ) : (
           <Card><H>{title}</H>
             {me.ghost && view.circle >= 2 && <div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 6 }}>{GHOST_HINT}</div>}
-            <div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 4 }}>{myTurn ? "Сказал(а) фразу с пульта — нажми её, она появится в истории. Можно своими словами — тогда просто говори." : "Это подсказка: прочитай и скажи вслух — можно своими словами."}</div>
+            <div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 4 }}>{myTurn ? SAY_HINT + " Можно своими словами — тогда просто говори." : "Это подсказка: прочитай и скажи вслух — можно своими словами."}</div>
             <List items={speech} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
           </Card>
         )}
@@ -467,7 +465,7 @@ function MafiaPlayerInner({ gender, setGender }) {
                   {openTopics.map((t) => <button key={t.id} onClick={() => setTopic(t.id)} style={{ ...chip, background: topic === t.id ? C.goldSoft : "#fff" }}>{t.title}</button>)}
                 </div>
                 {topicObj && <div style={{ marginTop: 8 }}>
-                  {(topicObj.questions || []).map((q) => <Btn key={q.id} kind="line" disabled={!askTo} onClick={() => send({ action: "ask", to: askTo, qid: q.id, text: q.es, ru: q.ru || "" })} style={{ textAlign: "left", fontWeight: 400 }}><TapText text={q.es} /></Btn>)}
+                  {(topicObj.questions || []).map((q) => <div key={q.id} style={{ margin: "6px 0", opacity: askTo ? 1 : 0.6 }}><SayRow es={q.es} label="спросить" onSay={() => askTo && send({ action: "ask", to: askTo, qid: q.id, text: q.es, ru: q.ru || "" })} /></div>)}
                 </div>}
               </>}
               {openTopics.length === 0 && <Btn disabled={!askTo} onClick={() => send({ action: "ask", to: askTo, qid: "" })}>Спрашиваю (вопрос устно)</Btn>}
@@ -547,6 +545,7 @@ function MafiaPlayerInner({ gender, setGender }) {
     <Page>{headerWithRules}{counters}
       {me.shotLast && <BigSign icon="mark-wound" color={C.raspberry} bg="#e9f2ea" text="В тебя выстрелили" />}
       {me.savedLast && <BigSign icon="mark-saved" color={C.emerald} bg="#E6F4EE" text="В тебя стреляли — доктор спас" />}
+      {me.suspSavedLast && <BigSign icon="mark-saved" color={C.emerald} bg="#E6F4EE" text="Тебя подозревали — доктор спас" />}
       {me.suspectedLast && <BigSign icon="mark-suspect" color={C.goldDeep} bg="#eef3ed" text="Тебя подозревают" />}
       {me.ghost && <BigSign icon="role-ghost" color={C.ghost} bg="#EEEEF2" text="Ты фантом: говоришь, но не отмечаешь" />}
       {view.result && (view.result.eliminated || []).some((e) => e.id === me.id) && elimCard}
