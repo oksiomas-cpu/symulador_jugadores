@@ -10,6 +10,7 @@
    Запуск: npm run test:mafia-train (входит в сборку).
    ============================================================ */
 import * as M from "../api/_mafiaEngine.js";
+import * as TX from "../src/mafiaTexts.js";
 import * as BOT from "../src/mafiaBots.js";
 
 const fails = [];
@@ -34,11 +35,20 @@ for (const role of ["civil", "doctor", "detective", "mafia"]) {
             while (!M.circleDone(g)) {
               const sp = g.order[g.speakerIdx];
               if (sp !== BOT.ME) {
+                const accBefore = JSON.parse(JSON.stringify(T.accused || {}));
                 const s = BOT.botSpeech(T, sp); checkText(s.es, `речь ${g.roles[sp] || "визитка"}`);
+                T.feed.push({ who: sp, es: s.es, kind: "say", circle: g.circle });
+                if (/me acusa sin razón/.test(s.es)) {
+                  const tp = g.players.find((p) => s.es.startsWith(`Creo que ${p.name} `));
+                  if (!tp || !((accBefore[tp.id] || {})[sp] > 0)) bad(`«меня обвиняет» без обвинения: ${s.es}`);
+                }
+                if (/vota contra mí|vota conmigo/.test(s.es)) bad(`бот знает тайну голосования: ${s.es}`);
                 if (g.circle === 1) { T._vis = T._vis || []; if (T._vis.includes(s.es.replace(/\b(Ana|Luis|Carmen|Diego|Lucía|Pablo)\b/, ""))) bad("визитки ботов повторяются"); T._vis.push(s.es.replace(/\b(Ana|Luis|Carmen|Diego|Lucía|Pablo)\b/, "")); if (/[{}|]/.test(s.es + s.ru)) bad(`род не подставлен: ${s.es}`); }
                 if (g.circle >= 2) {
                   const q = BOT.botAsk(T, sp); T.answered.push(q.to);
-                  if (q.to !== BOT.ME) { const a = BOT.botAnswer(T, q.to, q.qid, sp); checkText(a.es, `ответ ${q.qid}`); if (a.lie && g.roles[q.to] !== "mafia") bad(`честный бот соврал: ${q.qid}`); }
+                  if (!TX.questionOpen(q.qid, g.circle)) bad(`бот задал вопрос не к месту: ${q.qid} в круге ${g.circle}`);
+                  T.feed.push({ who: sp, to: q.to, es: q.qid, kind: "ask", circle: g.circle });
+                  if (q.to !== BOT.ME) { const a = BOT.botAnswer(T, q.to, q.qid, sp); T.feed.push({ who: q.to, es: a.es, kind: "answer", circle: g.circle }); checkText(a.es, `ответ ${q.qid}`); if (a.lie && g.roles[q.to] !== "mafia") bad(`честный бот соврал: ${q.qid}`); }
                 }
               } else if (g.circle >= 2) {
                 if (g.circle >= 3 && rng() < 0.5) { const live = M.alive(g).filter((x) => x !== BOT.ME); if (live.length) BOT.playerAccuse(T, pick(live, rng)); }

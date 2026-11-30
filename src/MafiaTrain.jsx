@@ -39,7 +39,6 @@ const Chip = ({ on, onClick, children, disabled }) => <button className="mf-choi
 const Phrase = ({ es, ru, onClick }) => (
   <button className="mf-phrase" onClick={onClick}>
     <div className="mf-feed-es" lang="es"><TapText text={es} /></div>
-    {ru && <div className="mf-translation">{ru}</div>}
   </button>
 );
 
@@ -112,7 +111,7 @@ export function MafiaTrain() {
     return (
       <Card>
         {old.length > 0 && <details style={{ marginBottom: 8 }}><summary style={{ cursor: "pointer", color: C.goldDeep, fontWeight: 700 }}>Прошлые круги — что говорили</summary>
-          {old.map((x, i) => <div key={i} style={{ fontSize: 14, padding: "3px 0" }}><b>{x.kind === "ask" ? `${nm(x.who)} → ${nm(x.to)}` : nm(x.who)}</b> <span style={{ color: C.inkSoft }}>(круг {x.circle})</span>: {x.es}</div>)}
+          {old.map((x, i) => <div key={i} style={{ fontSize: 14, padding: "3px 0" }}><b>{x.kind === "ask" ? `${nm(x.who)} → ${nm(x.to)}` : nm(x.who)}</b> <span style={{ color: C.inkSoft }}>(круг {x.circle})</span>: <TapText text={x.es} /></div>)}
         </details>}
         <H>За столом · круг {g.circle}</H>
         {items.map((x, i) => (
@@ -121,13 +120,24 @@ export function MafiaTrain() {
             <div className="mf-feed-copy">
               <strong>{x.kind === "ask" ? `${nm(x.who)} → ${nm(x.to)}` : x.kind === "answer" ? `${nm(x.who)} отвечает` : nm(x.who)}</strong>
               <div className="mf-feed-es" lang="es"><TapText text={x.es} /></div>
-              {x.ru && <div className="mf-translation">{x.ru}</div>}
             </div>
           </div>
         ))}
       </Card>
     );
   };
+
+  // Весь разговор партии раскрывается сверху на экранах действия и переголосования (пожелание Оксаны 29.11):
+  // голос зависит от сказанного — кто кого обвинял, кто что спросил и ответил.
+  const TalkAll = () => T.feed.length ? (
+    <details className="mf-card" style={{ padding: "10px 14px" }}>
+      <summary style={{ cursor: "pointer", fontWeight: 700, color: C.goldDeep }}>💬 Разговор — кто что сказал ({T.feed.length})</summary>
+      {T.feed.map((x, i) => <div key={i} style={{ fontSize: 14, padding: "4px 0", borderTop: i ? `1px dashed ${C.line}` : "none" }}>
+        <b>{x.kind === "ask" ? `${nm(x.who)} → ${nm(x.to)}` : x.kind === "answer" ? `${nm(x.who)} отвечает` : nm(x.who)}</b>
+        <span style={{ color: C.inkSoft }}> (круг {x.circle})</span>: <TapText text={x.es} />
+      </div>)}
+    </details>
+  ) : null;
 
   // ---------- конец ----------
   if (g.stage === "end") {
@@ -198,7 +208,7 @@ export function MafiaTrain() {
       M.closeRevote(g, inputs, true); setUi({}); rerender();
     };
     return (
-      <Page>{header}
+      <Page>{header}<TalkAll />
         <Card><H>Переголосование</H>
           <div style={{ marginBottom: 8 }}>Поровну голосов у: <b>{cands.map(nm).join(", ")}</b>. Голосуем только между ними.</div>
           {iAmGhost || cands.filter((c) => c !== ME).length === 0
@@ -225,7 +235,7 @@ export function MafiaTrain() {
     const vt = M.voteTargets(g, ME), st = M.secretTargets(g, ME);
     const ok = (!vo || ui.vote) && ui.target;
     return (
-      <Page>{header}
+      <Page>{header}<TalkAll />
         <div style={{ textAlign: "center", color: C.goldDeep, fontWeight: 700, letterSpacing: 1, margin: "4px 0 10px" }}>ДЕЙСТВИЕ {g.actionNo} · 👁 ГЛАЗА В ПУЛЬТ</div>
         {vo && <Card><H><Art name="mark-vote" /> 1 · Кого подозревает город?</H><div className="mf-seats">{vt.map((p) => seatChoice(p, ui.vote === p, () => setUi({ ...ui, vote: p })))}</div></Card>}
         <Card><H><Art name={ROLE[myRole].icon} /> {vo ? "2" : "1"} · {ROLE[myRole].act}</H><div className="mf-seats">{st.map((p) => seatChoice(p, ui.target === p, () => setUi({ ...ui, target: p })))}</div></Card>
@@ -273,7 +283,7 @@ export function MafiaTrain() {
         {qq && !ui.answered ? (
           <Card style={{ borderColor: C.gold, borderWidth: 2 }}>
             <H>{avatar(turn.asker)} Тебя спрашивает {nm(turn.asker)}</H>
-            <div style={{ fontSize: 18, fontWeight: 700 }}><TapText text={qq.es} /></div><div style={{ color: C.inkSoft, marginBottom: 8 }}>{qq.ru}</div>
+            <div style={{ fontSize: 18, fontWeight: 700 }}><TapText text={qq.es} /></div>
             <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Проговори ответ вслух — правду или ложь, решаешь ты — и нажми его.</div>
             <div style={{ fontWeight: 700, margin: "6px 0" }}>Sí…</div>{qq.si.map((t, i) => <Phrase key={"s" + i} es={gz(t)} onClick={() => { push(ME, gz(t), "", "answer"); setUi({ ...ui, answered: true }); }} />)}
             <div style={{ fontWeight: 700, margin: "6px 0" }}>No…</div>{qq.no.map((t, i) => <Phrase key={"n" + i} es={gz(t)} onClick={() => { push(ME, gz(t), "", "answer"); setUi({ ...ui, answered: true }); }} />)}

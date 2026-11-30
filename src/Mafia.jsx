@@ -7,7 +7,8 @@
 // ============================================================
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Art, Avatar, Marks, Seat, playerIdentity } from "./mafia-ui.jsx";
-import { RulesButton, GameWords } from "./MafiaRules.jsx";
+import { RulesButton, GameWords, TapText } from "./MafiaRules.jsx";
+import { topicsForCircle } from "./mafiaTexts.js";
 import { VISITKA, SPEECHES, GHOST_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE } from "./mafiaTexts.js";
 
 const C = {
@@ -52,10 +53,8 @@ const genderize = (t, gen) => String(t).replace(/\{([^|{}]*)\|([^|{}]*)\}/g, (_,
 function List({ items, onPick, picked }) {
   const gen = useContext(GenderCtx);
   const g = (t) => genderize(t, gen);
-  const body = (t) => typeof t === "string" ? g(t) : <>
-    <div style={{ fontWeight: 600 }}>{g(t.es)}</div>
-    {t.ru && <div style={{ color: C.inkSoft, fontSize: 14 }}>{t.ru}</div>}
-  </>;
+  // Русского перевода под фразой нет (Оксана, 30.11): каждое слово нажимается — перевод и «+ Mi diccionario».
+  const body = (t) => typeof t === "string" ? <TapText text={g(t)} /> : <div style={{ fontWeight: 600 }}><TapText text={g(t.es)} /></div>;
   if (!items || !items.length) return <Empty />;
   if (onPick) return <div>{items.map((t, i) => {
     const es = g(typeof t === "string" ? t : t.es), ru = typeof t === "string" ? "" : (t.ru || "");
@@ -73,8 +72,7 @@ function TalkLog({ talk, players, circle }) {
   const nm = (id) => nameIn(players, id);
   const line = (x, i) => <div key={i} style={{ padding: "4px 0", fontSize: 14 }}>
     <b>{x.kind === "ask" ? `${nm(x.who)} → ${nm(x.to)}` : x.kind === "answer" ? `${nm(x.who)} отвечает` : nm(x.who)}</b>
-    <span style={{ color: C.inkSoft }}> (круг {x.circle})</span>: <span lang="es">{x.es}</span>
-    {x.ru && <div style={{ color: C.inkSoft, fontSize: 13 }}>{x.ru}</div>}
+    <span style={{ color: C.inkSoft }}> (круг {x.circle})</span>: <TapText text={x.es} />
   </div>;
   return <details className="mf-card" style={{ padding: "10px 14px" }}>
     <summary style={{ cursor: "pointer", fontWeight: 700, color: C.goldDeep }}>💬 Разговор — кто что сказал ({talk.length})</summary>
@@ -405,7 +403,8 @@ function MafiaPlayerInner({ gender, setGender }) {
     const speech = view.circle === 1 ? VISITKA : me.ghost ? GHOST_PHRASES : ((SPEECHES[role] || {})[view.circle >= 3 ? 3 : 2] || []);
     const title = view.circle === 1 ? "Твоя визитка" : me.ghost ? "Фразы фантома" : view.circle === 2 ? "«Я не мафия, потому что…»" : "Твоё выступление";
     const canAsk = myTurn && view.circle >= 2 && (view.askTargets || []).length > 0;
-    const topicObj = QUESTION_TOPICS.find((t) => t.id === topic);
+    const openTopics = topicsForCircle(QUESTION_TOPICS, view.circle); // вопросы по моменту игры (Оксана, 29.11)
+    const topicObj = openTopics.find((t) => t.id === topic);
     return (
       <Page>{headerWithRules}{counters}
         {pickGender}
@@ -424,8 +423,7 @@ function MafiaPlayerInner({ gender, setGender }) {
             <Card key={a.from} style={{ borderColor: C.gold }}>
               <H>Тебя спрашивает {nameIn(players, a.from)}</H>
               {f ? <>
-                <div style={{ fontSize: 18, fontWeight: 700 }}>{f.q.es}</div>
-                {f.q.ru && <div style={{ color: C.inkSoft }}>{f.q.ru}</div>}
+                <div style={{ fontSize: 18, fontWeight: 700 }}><TapText text={f.q.es} /></div>
                 <div style={{ marginTop: 6, fontSize: 14, color: C.inkSoft }}>Отвечай сразу — правду или ложь, решаешь ты.</div>
                 <div style={{ fontSize: 14, color: C.inkSoft }}>Ответил(а) фразой с пульта — нажми её, она появится в истории. Своими словами — просто скажи.</div>
                 <div style={{ marginTop: 10 }}><b>Sí…</b><List items={f.q.si} onPick={(es) => say("answer", es, "", a.from)} picked={myPicked} /></div>
@@ -463,16 +461,16 @@ function MafiaPlayerInner({ gender, setGender }) {
             {view.myAsk ? <div>✓ Ты спросил(а): <b>{nameIn(players, view.myAsk.to)}</b>{findQ(view.myAsk.qid) ? ` — ${findQ(view.myAsk.qid).q.es}` : ""}</div> : canAsk ? <>
               <div style={{ marginBottom: 8, color: C.inkSoft }}>Кого спросить (погашены те, кто уже отвечал в этом круге):</div>
               <GameStyle /><GameCards roster={players} players={players.filter((p) => p.id !== me.id)} allowed={view.askTargets} picked={askTo} onPick={setAskTo} mark="💬" />
-              {QUESTION_TOPICS.length > 0 && <>
+              {openTopics.length > 0 && <>
                 <div style={{ margin: "12px 0 6px", color: C.inkSoft }}>Тема:</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {QUESTION_TOPICS.map((t) => <button key={t.id} onClick={() => setTopic(t.id)} style={{ ...chip, background: topic === t.id ? C.goldSoft : "#fff" }}>{t.title}</button>)}
+                  {openTopics.map((t) => <button key={t.id} onClick={() => setTopic(t.id)} style={{ ...chip, background: topic === t.id ? C.goldSoft : "#fff" }}>{t.title}</button>)}
                 </div>
                 {topicObj && <div style={{ marginTop: 8 }}>
-                  {(topicObj.questions || []).map((q) => <Btn key={q.id} kind="line" disabled={!askTo} onClick={() => send({ action: "ask", to: askTo, qid: q.id, text: q.es, ru: q.ru || "" })} style={{ textAlign: "left", fontWeight: 400 }}>{q.es}{q.ru ? <span style={{ color: C.inkSoft }}> · {q.ru}</span> : null}</Btn>)}
+                  {(topicObj.questions || []).map((q) => <Btn key={q.id} kind="line" disabled={!askTo} onClick={() => send({ action: "ask", to: askTo, qid: q.id, text: q.es, ru: q.ru || "" })} style={{ textAlign: "left", fontWeight: 400 }}><TapText text={q.es} /></Btn>)}
                 </div>}
               </>}
-              {QUESTION_TOPICS.length === 0 && <Btn disabled={!askTo} onClick={() => send({ action: "ask", to: askTo, qid: "" })}>Спрашиваю (вопрос устно)</Btn>}
+              {openTopics.length === 0 && <Btn disabled={!askTo} onClick={() => send({ action: "ask", to: askTo, qid: "" })}>Спрашиваю (вопрос устно)</Btn>}
             </> : <div>Спросить некого.</div>}
             {errBox}
           </Card>
