@@ -9,6 +9,8 @@ import { Art, Avatar, Marks, Seat } from "./mafia-ui.jsx";
 import { RulesButton, TapText, GameWords, SayRow, SAY_HINT } from "./MafiaRules.jsx";
 import * as M from "../api/_mafiaEngine.js";
 import * as BOT from "./mafiaBots.js";
+import { MarkStrip, DedCard, DeduceStep, ConfirmTask, GapTask, Builder } from "./MafiaTrainPlus.jsx";
+import * as DD from "./mafiaDeduce.js";
 import { VISITKA, SPEECHES, GHOST_PHRASES, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ROLE_HINTS, GHOST_HINT, MARKS_HINT } from "./mafiaTexts.js";
 
 const C = { inkSoft: "#4a6558", gold: "#adc8b6", goldDeep: "#315d4b", raspberry: "#8caa97", emerald: "#206348", line: "#c1d0c2" };
@@ -96,9 +98,8 @@ export function MafiaTrain() {
         <Art name={ROLE[myRole].icon} size={33} /><strong>Ты — {ROLE[myRole].name}</strong>
         {iAmGhost ? <><Art name="role-ghost" size={26} /> Фантом</> : <Marks wounds={g.B[ME]} suspicions={g.P[ME]} />}
       </div>}
-      {g.stage === "circle" && <div className={`mf-seats mf-table-strip${g.players.length === 7 ? " mf-table-strip-seven" : ""}`} aria-label="Игроки за столом">
-        {g.players.map((p) => <Seat key={p.id} name={p.id === ME ? `${nm(p.id)} (ты)` : nm(p.id)} identity={identities[p.id]} ghost={g.ghosts.includes(p.id)} current={g.order[g.speakerIdx] === p.id} />)}
-      </div>}
+      {g.stage !== "end" && <MarkStrip T={T} identities={identities} current={g.stage === "circle" ? g.order[g.speakerIdx] : null} />}
+      {g.roles[ME] && (g.stage === "circle" || g.stage === "action" || g.stage === "revote") && <DedCard T={T} rerender={rerender} />}
     </>
   );
   const Feed = () => {
@@ -175,6 +176,13 @@ export function MafiaTrain() {
   );
 
   // ---------- итог действия ----------
+  if (g.stage === "result" && T.post) {
+    const goOn = () => { T.post = null; BOT.afterResult(T); M.nextCircle(g, T.rng); T.answered = []; setUi({}); rerender(); };
+    if (T.post === "deduce") return <Page>{header}<DeduceStep T={T} onNext={() => {
+      T.asked = T.asked || {}; T.task = DD.confirmTask(g, ME, T.names, T.gen, T.asked, T.prevFacts, g.history.length, T.rng);
+      T.post = T.task ? "confirm" : null; if (!T.task) goOn(); else rerender(); }} /></Page>;
+    return <Page>{header}<ConfirmTask key={g.history.length} task={T.task} T={T} onDone={(e) => { if (!e) T.stars = (T.stars || 0) + 1; goOn(); }} /></Page>;
+  }
   if (g.stage === "result") {
     const last = g.history[g.history.length - 1];
     const r = g.result;
@@ -192,7 +200,7 @@ export function MafiaTrain() {
             {r.eliminated.length ? r.eliminated.map((e) => <div key={e.id}><Art name="role-ghost" /> Выбывает <b>{nm(e.id)}</b> — <Art name={ROLE[e.role].icon} /> {ROLE[e.role].name}</div>) : "Никто не выбыл."}
           </div>
         </Card>
-        <Btn onClick={() => { BOT.afterResult(T); M.nextCircle(g, T.rng); T.answered = []; setUi({}); rerender(); }}>Круг {g.circle + 1} →</Btn>
+        <Btn onClick={() => { T.post = "deduce"; rerender(); }}>🧮 Что мы знаем? →</Btn>
       </Page>
     );
   }
@@ -227,6 +235,7 @@ export function MafiaTrain() {
         if (c.ok) inputs[`act:${g.actionNo}:${ME}`] = c.value;
         if (myRole === "civil" && ui.target) T.myGuesses.push({ n: g.actionNo, pid: ui.target });
       }
+      T.prevFacts = [...DD.facts(g, ME).keys()];
       M.closeAction(g, inputs, true); setUi({}); rerender();
     };
     if (iAmGhost) return <Page>{header}<Card><H>Действие {g.actionNo}</H>Ты фантом: голоса и тайного хода нет. Остальные нажимают.</Card><Btn onClick={done}>👻 Я фантом — дальше</Btn></Page>;
@@ -263,19 +272,30 @@ export function MafiaTrain() {
     const key = `${g.circle}:${g.speakerIdx}`;
     if (T.prepared !== key) {
       T.prepared = key; T.turn = {};
+      const items = [];
       const sp = BOT.botSpeech(T, speaker);
-      push(speaker, sp.es, sp.ru);
+      items.push({ who: speaker, es: sp.es, ru: sp.ru, kind: "say", circle: g.circle });
       if (g.circle >= 2) {
         const q = BOT.botAsk(T, speaker);
         const qx = BOT.findQ(q.qid);
         T.answered.push(q.to);
-        T.feed.push({ who: speaker, to: q.to, es: qx.es, ru: qx.ru, kind: "ask", circle: g.circle });
-        if (q.to !== ME) { const a = BOT.botAnswer(T, q.to, q.qid, speaker); push(q.to, a.es, "", "answer"); }
+        items.push({ who: speaker, to: q.to, es: qx.es, ru: qx.ru, kind: "ask", circle: g.circle });
+        if (q.to !== ME) { const a = BOT.botAnswer(T, q.to, q.qid, speaker); items.push({ who: q.to, es: a.es, ru: "", kind: "answer", circle: g.circle }); }
         else T.turn = { askedMe: q.qid, asker: speaker };
       }
+      // Упражнение круга (Оксана 01.12): одна реплика бота за круг — пропуск ser / estar / hay или «найди ошибку», виды чередуются
+      T.exDone = T.exDone || {};
+      const exItem = g.circle >= 2 && !T.exDone[g.circle] && items.find((x) => DD.gapify(x.es));
+      if (exItem) { T.exDone[g.circle] = 1; T.turn.ex = { who: nm(exItem.who), es: exItem.es, mode: g.circle % 2 ? "err" : "gap" }; T.turn.pending = items; }
+      else items.forEach((x) => T.feed.push(x));
     }
     const turn = T.turn;
     const qq = turn.askedMe ? BOT.findQ(turn.askedMe) : null;
+    if (turn.ex && turn.pending) return (
+      <Page>{header}<Feed />
+        <GapTask key={key} who={turn.ex.who} es={turn.ex.es} mode={turn.ex.mode} onDone={(e) => { if (!e) T.stars = (T.stars || 0) + 1; turn.pending.forEach((x) => T.feed.push(x)); turn.pending = null; rerender(); }} />
+      </Page>
+    );
     return (
       <Page>{header}<Feed />
         {qq && !ui.answered ? (
@@ -295,9 +315,16 @@ export function MafiaTrain() {
   // мой ход
   const live = M.alive(g).filter((x) => x !== ME);
   const said = ui.said;
+  // Своя фраза собирается из плашек (Оксана 01.12): выбрал смысл → конструктор → фраза в историю
+  const sayB = (es0, ru, side) => { const es = g.circle === 1 ? es0.replace("…", nm(ME)).replace(/ ([.,])/g, "$1") : es0; T.buildCb = () => { push(ME, es, ru); if (side) side(); }; setUi({ ...ui, build: { es, ru } }); };
+  if (ui.build && !said) return (
+    <Page>{header}<Feed />
+      <Builder key={ui.build.es} es={ui.build.es} ru={ui.build.ru} onCancel={() => setUi({ ...ui, build: null })} onDone={(e) => { if (!e) T.stars = (T.stars || 0) + 1; T.buildCb(); setUi({ ...ui, build: null, said: true }); }} />
+    </Page>
+  );
   let speechBlock;
-  if (g.circle === 1) speechBlock = VISITKA.map((p) => <Phrase key={p.id} es={gz(p.es)} ru={p.ru} onClick={() => { push(ME, gz(p.es), p.ru); setUi({ ...ui, said: true }); }} />);
-  else if (iAmGhost || g.circle === 2) speechBlock = (iAmGhost ? GHOST_PHRASES : SPEECHES[myRole][2]).map((p) => <Phrase key={p.id} es={gz(p.es)} ru={p.ru} onClick={() => { push(ME, gz(p.es), p.ru); setUi({ ...ui, said: true }); }} />);
+  if (g.circle === 1) speechBlock = VISITKA.map((p) => <Phrase key={p.id} es={gz(p.es)} ru={p.ru} onClick={() => sayB(gz(p.es), p.ru)} />);
+  else if (iAmGhost || g.circle === 2) speechBlock = (iAmGhost ? GHOST_PHRASES : SPEECHES[myRole][2]).map((p) => <Phrase key={p.id} es={gz(p.es)} ru={p.ru} onClick={() => sayB(gz(p.es), p.ru)} />);
   else {
     const mv = ui.move, tg = ui.tgt;
     const reasons = mv === "acc" ? REASONS_ACCUSE : REASONS_SUPPORT;
@@ -310,9 +337,9 @@ export function MafiaTrain() {
       {(mv === "acc" || mv === "sup") && tg && reasons.filter((r) => !r.es.includes("…")).map((r) => {
         const es = `Creo que ${nm(tg)} ${mv === "acc" ? "es" : "no es"} de la mafia, porque ${r.es}`;
         const ru = `Думаю, ${nm(tg)} ${mv === "acc" ? "—" : "не"} мафия, потому что ${r.ru}`;
-        return <Phrase key={r.id} es={es} ru={ru} onClick={() => { push(ME, es, ru); mv === "acc" ? BOT.playerAccuse(T, tg) : BOT.playerSupport(T, tg); setUi({ ...ui, said: true }); }} />;
+        return <Phrase key={r.id} es={es} ru={ru} onClick={() => sayB(es, ru, () => (mv === "acc" ? BOT.playerAccuse(T, tg) : BOT.playerSupport(T, tg)))} />;
       })}
-      {mv === "me" && [MOVES[0], ...ABOUT_MARKS, ...SPEECHES[myRole][3]].map((p) => <Phrase key={p.id + p.es} es={gz(p.es)} ru={p.ru} onClick={() => { push(ME, gz(p.es), p.ru); setUi({ ...ui, said: true }); }} />)}
+      {mv === "me" && [MOVES[0], ...ABOUT_MARKS, ...SPEECHES[myRole][3]].map((p) => <Phrase key={p.id + p.es} es={gz(p.es)} ru={p.ru} onClick={() => sayB(gz(p.es), p.ru)} />)}
     </>;
   }
   const canAsk = g.circle >= 2;

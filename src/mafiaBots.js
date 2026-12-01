@@ -364,4 +364,6 @@ export function afterResult(T) {
   const last = T.g.history[T.g.history.length - 1];
   if (!last) return;
   if (last.cityChoice) T.bots.forEach((b) => { if (b !== last.cityChoice && T.sus[b][last.cityChoice] !== undefined) T.sus[b][last.cityChoice] += 0.3; });
+  // В тренировке всё видно на картах (Оксана 01.12): в кого стреляла мафия — тот не мафия, честные боты его больше не подозревают
+  if (last.shot) T.bots.forEach((b) => { if (b !== last.shot && roleOf(T, b) !== "mafia" && T.sus[b][last.shot] !== undefined) T.sus[b][last.shot] = -5; });
 }
