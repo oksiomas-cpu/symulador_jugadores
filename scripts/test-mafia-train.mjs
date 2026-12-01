@@ -12,6 +12,7 @@
 import * as M from "../api/_mafiaEngine.js";
 import * as TX from "../src/mafiaTexts.js";
 import * as BOT from "../src/mafiaBots.js";
+import * as DD from "../src/mafiaDeduce.js";
 
 const fails = [];
 const bad = (m) => { if (fails.length < 20) fails.push(m); };
@@ -66,7 +67,20 @@ for (const role of ["civil", "doctor", "detective", "mafia"]) {
               if (cnt.mafia !== 1 || cnt.doctor !== 1 || cnt.detective !== 1) bad(`роли сломаны: ${JSON.stringify(cnt)}`);
             } else M.startAction(g);
           } else if (g.stage === "roles" || g.stage === "result") {
-            if (g.stage === "result") BOT.afterResult(T);
+            if (g.stage === "result") {
+              // Метки на картах и таблица выводов (01.12.2026): всё, что выводится по правилам, — правда
+              g.players.forEach((p) => {
+                const mk = DD.marksOf(g, p.id);
+                if (mk.filter((t) => t === "w").length !== g.B[p.id]) bad(`метки ран не совпали: ${p.id}`);
+                if (mk.filter((t) => t === "d" || t === "c").length !== g.P[p.id]) bad(`метки подозрений не совпали: ${p.id}`);
+              });
+              const A = DD.closure(g, BOT.ME);
+              [...A].forEach((k) => { const [id, r] = k.split(":"); if (g.roles[id] === r) bad(`ложный вывод в таблице: ${k}`); });
+              const ask = {}, task = DD.confirmTask(g, BOT.ME, T.names, T.gen, ask, [], g.history.length, rng);
+              if (task && task.kind === "name" && !Object.keys(task.valid).length) bad("упражнение «имя в пропуск» без верного ответа");
+              if (task && task.kind === "why" && !task.options.includes(task.good)) bad("упражнение «почему» без верного ответа");
+              BOT.afterResult(T);
+            }
             M.nextCircle(g, rng); T.answered = [];
           } else if (g.stage === "action") {
             const inputs = BOT.botActs(T);
@@ -83,6 +97,8 @@ for (const role of ["civil", "doctor", "detective", "mafia"]) {
             M.closeRevote(g, inputs, true);
           }
         }
+        T.feed.forEach((x) => { const gp = DD.gapify(x.es, rng); if (gp && (gp.before + gp.answer + gp.after) !== x.es) bad(`пропуск ломает фразу: ${x.es}`);
+          const tl = DD.tilesFor(x.es, rng); if (!tl.tokens.length || tl.tiles.length < tl.tokens.length) bad(`конструктор: ${x.es}`); });
         if (g.stage !== "end") bad(`не закончилась: ${role}/${size}/${seed}`);
         else { games++; if (g.end.winner === "city") city++; }
         if (T.lies.some((l) => g.roles[l.who] !== "mafia")) bad("в журнале лжи честный бот");
