@@ -227,6 +227,10 @@ export const QUESTION_TOPICS = [
       ["Sí, creo que sí. Pero se equivoca."],
       ["No, creo que no."],
       ["sospechar — подозревать", "equivocarse — ошибаться"]),
+    q("mar6", "¿Me has disparado tú?", "Это ты в меня стрелял(а)?",
+      ["Sí, he sido yo. Lo siento."],
+      ["No, no he sido yo. No soy de la mafia.", "No, yo no he sido. ¿Por qué me lo preguntas?"],
+      ["disparar — стрелять", "he sido yo — это был(а) я · ser"]),
   ] },
   { id: "voto", title: "Голос", questions: [
     q("vot1", "¿Vas a votar por mí?", "Будешь голосовать против меня?",
@@ -235,6 +239,10 @@ export const QUESTION_TOPICS = [
     q("vot2", "¿Has votado por mí?", "Ты голосовал(а) против меня?",
       ["Sí, lo siento. Tengo mis razones."],
       ["No, he votado por otra persona."]),
+    q("vot6", "¿Has votado contra mí?", "Ты голосовал(а) против меня?",
+      ["Sí, he votado contra ti. Tengo mis razones."],
+      ["No, no he votado contra ti."],
+      ["contra — против"]),
     q("vot4", "¿Ya sabes por quién votar?", "Уже знаешь, за кого голосовать?",
       ["Sí, voy a votar por … ."],
       ["No, todavía no lo sé."],
@@ -347,7 +355,7 @@ export const MAFIA_WORDS = collectMafiaWords();
 // «Голосовал(а) против меня? / Поменяешь голос?» — только после первого голосования (оно во втором действии → с круга 4).
 // Действует и у ботов, и в списке вопросов игрока — в тренировке и в живом пульте.
 // Вопрос «¿Quieres votar conmigo?» убран: договариваться о голосе нельзя (Оксана, 29.11).
-export const QUESTION_FROM = { mar1: 3, mar2: 3, mar3: 3, mar4: 3, mar5: 3, vot1: 3, vot4: 3, vot2: 4, vot5: 4 };
+export const QUESTION_FROM = { mar1: 3, mar2: 3, mar3: 3, mar4: 3, mar5: 3, vot1: 3, vot4: 3, vot2: 4, vot5: 4, mar6: 3, vot6: 4 };
 export const questionOpen = (qid, circle) => (circle || 0) >= (QUESTION_FROM[qid] || 2);
 export const topicsForCircle = (topics, circle) => topics
   .map((t) => ({ ...t, questions: (t.questions || []).filter((q) => questionOpen(q.id, circle)) }))
