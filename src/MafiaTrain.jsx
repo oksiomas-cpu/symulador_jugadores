@@ -11,6 +11,8 @@ import * as M from "../api/_mafiaEngine.js";
 import * as BOT from "./mafiaBots.js";
 import { MarkStrip, DedCard, DeduceStep, ConfirmTask, GapTask, Builder } from "./MafiaTrainPlus.jsx";
 import * as DD from "./mafiaDeduce.js";
+import * as X from "./mafiaTrainExtra.js";
+import { MultiGap, FrameTask } from "./MafiaTrainExtra.jsx";
 import { VISITKA, SPEECHES, GHOST_PHRASES, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ROLE_HINTS, GHOST_HINT, MARKS_HINT } from "./mafiaTexts.js";
 
 const C = { inkSoft: "#4a6558", gold: "#adc8b6", goldDeep: "#315d4b", raspberry: "#8caa97", emerald: "#206348", line: "#c1d0c2" };
@@ -61,6 +63,10 @@ export function MafiaTrain() {
           {s.role === "civil" && <div style={{ fontSize: 13, color: C.inkSoft, marginTop: 4 }}>При 3 игроках мирных нет: только мафия, доктор и детектив.</div>}</Card>
         <Card><H>Как ты говоришь о себе</H><Chip on={s.gender === "m"} onClick={() => setSetup({ ...s, gender: "m" })}>Я — он</Chip><Chip on={s.gender === "f"} onClick={() => setSetup({ ...s, gender: "f" })}>Я — она</Chip></Card>
         <Btn disabled={!s.gender || !s.name.trim()} onClick={() => { try { localStorage.setItem("mafia_gender_v1", JSON.stringify(s.gender)); } catch (e) { /* ничего */ } ref.current = BOT.newTraining({ ...s, name: s.name.trim() }); setUi({}); rerender(); }}>Начать тренировку</Btn>
+        {(() => { const rec = X.loadTraining(); return rec ? <Card style={{ borderColor: C.emerald, borderWidth: 2 }}><H>⏸ Тренировка на паузе</H>
+          <div style={{ color: C.inkSoft, marginBottom: 8 }}>{ROLE[rec.role] ? ROLE[rec.role].name : ""} · {rec.size} игроков · круг {rec.circle}. Продолжишь с начала этого круга, с теми же картами.</div>
+          <Btn onClick={() => { ref.current = X.restoreTraining(rec); setUi({}); rerender(); }}>▶ Продолжить тренировку</Btn>
+          <Btn kind="line" onClick={() => { X.clearTraining(); rerender(); }}>Начать заново</Btn></Card> : null; })()}
         <RulesButton tab="train" wide />
         <button className="mf-btn is-line" onClick={() => { window.location.search = "?mafia=prep"; }}>🗝 Тайная комната: дневник твоей роли</button>
         <Btn kind="line" onClick={() => { window.location.search = "?mafia"; }} style={{ textAlign: "center" }}>← К живой игре</Btn>
@@ -74,7 +80,12 @@ export function MafiaTrain() {
   const myRole = g.roles[ME];
   const iAmGhost = g.ghosts.includes(ME);
   const push = (who, es, ru, kind = "say") => { T.feed.push({ who, es, ru, kind, circle: g.circle }); };
-  const restart = () => { ref.current = null; setUi({}); rerender(); };
+  const restart = () => { X.clearTraining(); ref.current = null; setUi({}); rerender(); };
+  const pause = () => { X.saveTraining(T); ref.current = null; setUi({}); rerender(); };
+  // Пауза (Оксана 01.12): тренировка сохраняется в начале каждого круга
+  if (g.stage === "circle" && g.speakerIdx === 0 && T.savedC !== g.circle) { T.savedC = g.circle; X.saveTraining(T); }
+  // Доктор по кругу: после каждого действия отмечаем, кого защитили
+  if ((g.history || []).length !== (T.hseen || 0)) { T.hseen = g.history.length; X.afterAction(T); }
 
   const identities = {
     [ME]: { portrait: gen === "m" ? "part" : "waves", tone: "jade" },
@@ -91,6 +102,7 @@ export function MafiaTrain() {
       <header className="mf-header">
         <div><div className="mf-kicker">Тренировка</div><h1>Мафия</h1></div>
         <span className="mf-stage">{stage}</span>
+        {g.stage !== "end" && <button className="mf-choice mf-small" onClick={pause}>⏸ Пауза</button>}
         <button className="mf-choice mf-small" onClick={restart}>Заново</button>
       </header>
       <div style={{ display: "flex", justifyContent: "flex-end", margin: "-4px 0 8px" }}><RulesButton tab="train" /></div>
@@ -139,6 +151,7 @@ export function MafiaTrain() {
 
   // ---------- конец ----------
   if (g.stage === "end") {
+    if (!T.cleared) { T.cleared = 1; X.clearTraining(); }
     const mafia = Object.keys(g.roles).find((p) => g.roles[p] === "mafia");
     const win = g.end.winner === "mafia";
     const iWon = (myRole === "mafia") === win;
@@ -178,6 +191,10 @@ export function MafiaTrain() {
   // ---------- итог действия ----------
   if (g.stage === "result" && T.post) {
     const goOn = () => { T.post = null; BOT.afterResult(T); M.nextCircle(g, T.rng); T.answered = []; setUi({}); rerender(); };
+    if (T.post === "cronica") {
+      T.cr = T.cr && T.crN === g.history.length ? T.cr : X.cronica(T); T.crN = g.history.length;
+      return <Page>{header}<MultiGap key={"cr" + g.history.length} title={`🌙 Crónica de la noche · действие ${g.history[g.history.length - 1].n}`} sub="Дон Вербо рассказывает, что случилось ночью. Смотри на карты и вставляй формы ser, estar, hay." text={T.cr} onDone={(e) => { if (!e) T.stars = (T.stars || 0) + 1; T.post = "deduce"; rerender(); }} /></Page>;
+    }
     if (T.post === "deduce") return <Page>{header}<DeduceStep T={T} onNext={() => {
       T.asked = T.asked || {}; T.task = DD.confirmTask(g, ME, T.names, T.gen, T.asked, T.prevFacts, g.history.length, T.rng);
       T.post = T.task ? "confirm" : null; if (!T.task) goOn(); else rerender(); }} /></Page>;
@@ -200,7 +217,7 @@ export function MafiaTrain() {
             {r.eliminated.length ? r.eliminated.map((e) => <div key={e.id}><Art name="role-ghost" /> Выбывает <b>{nm(e.id)}</b> — <Art name={ROLE[e.role].icon} /> {ROLE[e.role].name}</div>) : "Никто не выбыл."}
           </div>
         </Card>
-        <Btn onClick={() => { T.post = "deduce"; rerender(); }}>🧮 Что мы знаем? →</Btn>
+        <Btn onClick={() => { T.post = "cronica"; rerender(); }}>🌙 Хроника ночи →</Btn>
       </Page>
     );
   }
@@ -229,7 +246,7 @@ export function MafiaTrain() {
   if (g.stage === "action") {
     const vo = M.voteOpen(g);
     const done = () => {
-      const inputs = BOT.botActs(T);
+      const inputs = X.fixBotDoctor(T, BOT.botActs(T));
       if (!iAmGhost) {
         const c = M.checkAct(g, ME, { vote: ui.vote, target: ui.target });
         if (c.ok) inputs[`act:${g.actionNo}:${ME}`] = c.value;
@@ -239,13 +256,14 @@ export function MafiaTrain() {
       M.closeAction(g, inputs, true); setUi({}); rerender();
     };
     if (iAmGhost) return <Page>{header}<Card><H>Действие {g.actionNo}</H>Ты фантом: голоса и тайного хода нет. Остальные нажимают.</Card><Btn onClick={done}>👻 Я фантом — дальше</Btn></Page>;
-    const vt = M.voteTargets(g, ME), st = M.secretTargets(g, ME);
+    const vt = M.voteTargets(g, ME), st = myRole === "doctor" ? X.docTargets(T, ME) : M.secretTargets(g, ME);
+    const docNote = myRole === "doctor" ? <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Защищаешь по кругу: каждого по разу. Себя — когда захочешь, но не в первом действии. Кто попросил вслух — можно вне очереди, раз за круг.{(T.cycle || []).length ? <> Уже защищены в этом круге: <b>{T.cycle.map(nm).join(", ")}</b>.</> : null}{(T.req || []).length ? <> Просят защиты: <b>{[...new Set(T.req.map((q) => nm(q.who)))].join(", ")}</b>.</> : null}</div> : null;
     const ok = (!vo || ui.vote) && ui.target;
     return (
       <Page>{header}<TalkAll />
         <div style={{ textAlign: "center", color: C.goldDeep, fontWeight: 700, letterSpacing: 1, margin: "4px 0 10px" }}>ДЕЙСТВИЕ {g.actionNo} · 👁 ГЛАЗА В ПУЛЬТ</div>
         {vo && <Card><H><Art name="mark-vote" /> 1 · Кого подозревает город?</H><div className="mf-seats">{vt.map((p) => seatChoice(p, ui.vote === p, () => setUi({ ...ui, vote: p })))}</div></Card>}
-        <Card><H><Art name={ROLE[myRole].icon} /> {vo ? "2" : "1"} · {ROLE[myRole].act}</H><div className="mf-seats">{st.map((p) => seatChoice(p, ui.target === p, () => setUi({ ...ui, target: p })))}</div></Card>
+        <Card><H><Art name={ROLE[myRole].icon} /> {vo ? "2" : "1"} · {ROLE[myRole].act}</H>{docNote}<div className="mf-seats">{st.map((p) => seatChoice(p, ui.target === p, () => setUi({ ...ui, target: p })))}</div></Card>
         <Btn kind="ok" disabled={!ok} onClick={done}>✅ Готово</Btn>
       </Page>
     );
@@ -261,6 +279,12 @@ export function MafiaTrain() {
     setUi({}); rerender();
   };
 
+  // ser / estar с прилагательными, раз за круг (с круга 2), перед действием
+  T.adjDone = T.adjDone || {};
+  if (circleOver && g.circle >= 2 && !T.adjDone[g.circle]) {
+    T.adj = T.adj && T.adjC === g.circle ? T.adj : X.adjTask(T); T.adjC = g.circle;
+    return <Page>{header}<MultiGap key={"adj" + g.circle} title="✏️ Ser или estar? Меняется смысл" sub="Одно и то же слово, другой смысл. Прочитай всю фразу, потом выбирай." text={T.adj.txt} rule={T.adj.rule} onDone={(e) => { if (!e) T.stars = (T.stars || 0) + 1; T.adjDone[g.circle] = 1; rerender(); }} /></Page>;
+  }
   if (circleOver) return (
     <Page>{header}<Feed />
       <Btn onClick={toEnd}>{g.circle === 1 ? "Ранжир: узнать роль →" : `Действие ${g.actionNo + 1} →`}</Btn>
@@ -275,6 +299,8 @@ export function MafiaTrain() {
       const items = [];
       const sp = BOT.botSpeech(T, speaker);
       items.push({ who: speaker, es: sp.es, ru: sp.ru, kind: "say", circle: g.circle });
+      // Карты на стол (с круга 3): бот открывает карту, мафия может соврать, просит защиты
+      X.botOpen(T, speaker).forEach((x) => items.push({ who: x.who || speaker, es: x.es, ru: "", kind: "say", circle: g.circle }));
       if (g.circle >= 2) {
         const q = BOT.botAsk(T, speaker);
         const qx = BOT.findQ(q.qid);
@@ -317,6 +343,18 @@ export function MafiaTrain() {
   const said = ui.said;
   // Своя фраза собирается из плашек (Оксана 01.12): выбрал смысл → конструктор → фраза в историю
   const sayB = (es0, ru, side) => { const es = g.circle === 1 ? es0.replace("…", nm(ME)).replace(/ ([.,])/g, "$1") : es0; T.buildCb = () => { push(ME, es, ru); if (side) side(); }; setUi({ ...ui, build: { es, ru } }); };
+  // Мой довод (с круга 3): рамка растёт от круга к кругу
+  if (ui.move === "frame" && !said && !ui.build) {
+    T.frameK = T.frameK || {};
+    if (!T.frameK[g.circle]) T.frameK[g.circle] = X.frameKind(T);
+    const k = T.frameK[g.circle];
+    return <Page>{header}<Feed />
+      <FrameTask key={"fr" + g.circle} T={T} kind={k} onCancel={() => setUi({ ...ui, move: null })} onDone={(e, es, v) => {
+        if (!e) T.stars = (T.stars || 0) + 1; push(ME, es, "");
+        const t = X.frameTarget(T, k, v); if (t) BOT.playerAccuse(T, t);
+        setUi({ ...ui, said: true, move: null }); }} />
+    </Page>;
+  }
   if (ui.build && !said) return (
     <Page>{header}<Feed />
       <Builder key={ui.build.es} es={ui.build.es} ru={ui.build.ru} onCancel={() => setUi({ ...ui, build: null })} onDone={(e) => { if (!e) T.stars = (T.stars || 0) + 1; T.buildCb(); setUi({ ...ui, build: null, said: true }); }} />
@@ -333,6 +371,11 @@ export function MafiaTrain() {
       <Chip on={mv === "acc"} onClick={() => setUi({ ...ui, move: "acc", tgt: null })}>Обвиняю</Chip>
       <Chip on={mv === "sup"} onClick={() => setUi({ ...ui, move: "sup", tgt: null })}>Поддерживаю</Chip>
       <Chip on={mv === "me"} onClick={() => setUi({ ...ui, move: "me", tgt: null })}>О себе</Chip>
+      <Chip on={mv === "open"} onClick={() => setUi({ ...ui, move: "open", tgt: null })}>🃏 Карты на стол</Chip>
+      <Chip on={mv === "frame"} onClick={() => setUi({ ...ui, move: "frame", tgt: null })}>🗣 Мой довод</Chip>
+      {mv === "open" && X.openPhrases(T).map((p) => <Phrase key={p.id} es={p.es} ru={p.ru} onClick={() => sayB(p.es, p.ru, () => X.sayOpen(T, p))} />)}
+      {mv === "acc" && tg && (() => { const p = X.knowPhrase(T, tg); return <Phrase key="know" es={p.es} ru={p.ru} onClick={() => sayB(p.es, p.ru, () => BOT.playerAccuse(T, tg))} />; })()}
+      {mv === "sup" && tg && ["doctor", "detective"].filter((r) => r !== myRole).map((r) => { const p = X.guessPhrase(T, tg, r); return <Phrase key={"g" + r} es={p.es} ru={p.ru} onClick={() => sayB(p.es, p.ru)} />; })}
       {(mv === "acc" || mv === "sup") && <div className="mf-seats">{live.map((p) => seatChoice(p, tg === p, () => setUi({ ...ui, tgt: p })))}</div>}
       {(mv === "acc" || mv === "sup") && tg && reasons.filter((r) => !r.es.includes("…")).map((r) => {
         const es = `Creo que ${nm(tg)} ${mv === "acc" ? "es" : "no es"} de la mafia, porque ${r.es}`;
