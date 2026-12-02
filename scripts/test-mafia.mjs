@@ -173,8 +173,8 @@ console.log("\n🎭 Мафия · автопроверка\n");
     if (maf && g.stage === "revote") bad("после переголосования этап закрыт");
   }
 }
-{ // мафия поймана
-  const { g, rng } = setup(7, 9);
+{ // мафия поймана (одна мафия — 5 игроков)
+  const { g, rng } = setup(5, 9);
   const maf = who(g, "mafia"), det = who(g, "detective");
   act(g, { [det]: { target: maf } }, rng);
   for (let i = 0; i < 3 && g.stage !== "end"; i++) {
@@ -186,18 +186,76 @@ console.log("\n🎭 Мафия · автопроверка\n");
 }
 for (const n of [3, 4, 5, 6, 7]) { // победа мафии по числу выбывших (4 и 6 — Оксана 02.12)
   const { g, rng } = setup(n, 10 + n);
-  const maf = who(g, "mafia");
+  const mafs = M.mafiaIds(g), maf = mafs[0];
   let guard = 0;
   while (g.stage !== "end" && guard++ < 40) {
-    const live = M.alive(g).filter((p) => p !== maf);
+    const live = M.alive(g).filter((p) => !mafs.includes(p));
     const t = live[0];
-    const v = {}; M.alive(g).forEach((p) => { v[p] = { vote: p === t ? M.voteTargets(g, p).find((x) => x !== maf) || M.voteTargets(g, p)[0] : t, target: M.secretTargets(g, p).find((x) => x !== t) || M.secretTargets(g, p)[0] }; });
-    if (M.alive(g).includes(maf)) v[maf].target = t;
+    const v = {}; M.alive(g).forEach((p) => { v[p] = { vote: p === t ? M.voteTargets(g, p).find((x) => !mafs.includes(x)) || M.voteTargets(g, p)[0] : t, target: M.secretTargets(g, p).find((x) => x !== t && !mafs.includes(x)) || M.secretTargets(g, p)[0] }; });
+    mafs.forEach((m) => { if (M.alive(g).includes(m)) v[m].target = t; });
     const det = who(g, "detective"); if (M.alive(g).includes(det) && det !== t) v[det].target = t;
     act(g, v, rng);
   }
   eq(g.end && g.end.winner, "mafia", `${n} игроков: мафия выбивает ${M.MAFIA_NEEDS[n]}`);
-  eq(g.ghosts.length, M.MAFIA_NEEDS[n], `${n} игроков: число выбывших`);
+  eq(M.outCivil(g), M.MAFIA_NEEDS[n], `${n} игроков: число выбывших`);
+}
+/* ---- две мафии на 7 (Оксана 02.12.2026) ---- */
+{
+  const { g, rng } = setup(7, 31);
+  const mafs = M.mafiaIds(g);
+  eq(mafs.length, 2, "на 7 игроках две мафии");
+  eq(Object.values(g.roles).filter((r) => r === "civil").length, 3, "на 7: трое мирных");
+  const [m1, m2] = mafs;
+  if (M.secretTargets(g, m1).includes(m2)) bad("мафия может выстрелить в напарницу");
+  // видят друг друга, остальные — нет
+  const v1 = M.playerView(g, m1, {}); eq(v1.mafia && v1.mafia.partner, m2, "мафия видит напарницу");
+  Object.keys(g.roles).filter((p) => !mafs.includes(p)).forEach((p) => { if (M.playerView(g, p, {}).mafia) bad("не-мафия видит мафий"); });
+  // действие 1: стреляет первая по очереди; её решение важнее предложения напарницы
+  M.startAction(g);
+  const sh = M.mafiaShooter(g), other = mafs.find((x) => x !== sh);
+  const civ = civils(g), doc = who(g, "doctor");
+  const inputs = {};
+  M.alive(g).forEach((p) => { const st = M.secretTargets(g, p); inputs[`act:${g.actionNo}:${p}`] = { vote: null, target: st.find((x) => !civ.includes(x)) || st[0] }; });
+  inputs[`act:1:${other}`] = { vote: null, target: civ[0] };
+  inputs[`act:1:${sh}`] = { vote: null, target: civ[1] };
+  inputs[`act:1:${doc}`] = { vote: null, target: M.secretTargets(g, doc).find((x) => !civ.includes(x)) };
+  // напарница видит предложение
+  eq(M.playerView(g, sh, inputs).mafia.partnerPick, civ[0], "решающая видит предложение напарницы");
+  eq(M.playerView(g, sh, inputs).mafia.shooter, sh, "пульт знает, чья очередь");
+  M.closeAction(g, inputs);
+  eq(g.history.at(-1).shot, civ[1], "выстрел — решение той, чья очередь");
+  eq(g.B[civ[0]], 0, "предложение напарницы не стреляет само");
+  M.nextCircle(g, rng); while (!M.circleDone(g)) M.nextSpeaker(g);
+  // действие 2: очередь второй; она не нажала — идёт предложение первой
+  M.startAction(g);
+  eq(M.mafiaShooter(g), other, "очередь чередуется");
+  const in2 = {};
+  M.alive(g).forEach((p) => { if (p === other) return; const vt = M.voteTargets(g, p), st = M.secretTargets(g, p); in2[`act:2:${p}`] = { vote: vt.find((x) => x !== civ[2]) || vt[0], target: st.find((x) => x !== civ[2]) || st[0] }; });
+  in2[`act:2:${sh}`].target = civ[2];
+  if (M.closeAction(g, { ...in2, [`act:2:${sh}`]: undefined }, true).ok) bad("без выстрела действие закрылось");
+  M.closeAction(g, in2, true);
+  eq(g.history.at(-1).shot, civ[2], "решающая не нажала — стреляет предложение напарницы");
+}
+{ // поймана одна мафия: выбывает открыто, игра идёт; поймана вторая — город
+  const { g, rng } = setup(7, 32);
+  const [m1, m2] = M.mafiaIds(g);
+  g.P[m1] = 2;
+  act(g, { [who(g, "detective")]: { target: m1 } }, rng);
+  if (!g.ghosts.includes(m1)) bad("пойманная мафия выбывает");
+  if (g.stage === "end") bad("одна пойманная мафия — игра идёт");
+  eq(g.history.at(-1).caught, [m1], "объявлено: поймана мафия");
+  const pub = M.playerView(g, who(g, "doctor"), {}).players.find((p) => p.id === m1);
+  eq(pub.openMafia, true, "все видят, что выбывшая — мафия");
+  if (M.checkAct({ ...g, stage: "action" }, m1, { target: m2 }).ok) bad("пойманная мафия не нажимает");
+  // вторая стреляет одна
+  M.startAction(g);
+  eq(M.mafiaShooter(g), m2, "после поимки стреляет оставшаяся");
+  g.stage = "circle"; g.actionNo -= 1;
+  g.P[m2] = 2;
+  const v = {}; M.alive(g).forEach((p) => { v[p] = { vote: p === m2 ? M.voteTargets(g, p)[0] : m2 }; });
+  v[who(g, "detective")] = { ...v[who(g, "detective")], target: m2 };
+  act(g, v, rng);
+  eq(g.end && g.end.winner, "city", "пойманы обе мафии → победа города");
 }
 for (const n of [3, 5]) { // одновременно: поймана и нужное число выбывших
   const { g, rng } = setup(n, 20 + n);
@@ -250,7 +308,8 @@ for (const n of [3, 4, 5, 6, 7]) {
       for (const pid of M.alive(g)) {
         const vt = M.voteTargets(g, pid), st = M.secretTargets(g, pid);
         const val = { vote: M.voteOpen(g) ? vt[Math.floor(rng() * vt.length)] : null, target: st[Math.floor(rng() * st.length)] };
-        if (rng() < 0.03) continue; // обрыв связи — ведущий закроет принудительно
+        // обрыв связи — ведущий закроет принудительно; без выстрела мафии закрыть нельзя — ждём её
+        if (rng() < 0.03 && !(g.roles[pid] === "mafia" && M.liveMafia(g).filter((m) => m !== pid).every((m) => !inputs[`act:${g.actionNo}:${m}`]) && M.liveMafia(g).indexOf(pid) === M.liveMafia(g).length - 1)) continue;
         const c = M.checkAct(g, pid, val); if (!c.ok) { bad(`случайный ход отклонён: ${c.error}`); continue; }
         inputs[`act:${g.actionNo}:${pid}`] = c.value;
       }
@@ -278,11 +337,13 @@ for (const n of [3, 4, 5, 6, 7]) {
     if (g.stage !== "end") { stats[n].unfinished = (stats[n].unfinished || 0) + 1; continue; }
     if (g.circle < 3) bad(`${n} игроков: партия закончилась в круге ${g.circle}`);
     // при победе мафии выбито ровно нужное или больше; при победе города P(мафия) ≥ 3
-    const maf = Object.keys(g.roles).find((p) => g.roles[p] === "mafia");
-    if (g.end.winner === "city" && g.P[maf] < 3) bad("победа города без поимки");
-    if (g.end.winner === "mafia" && g.ghosts.length < M.MAFIA_NEEDS[n]) bad("победа мафии без нужного числа выбывших");
-    if (g.ghosts.includes(maf)) bad("мафия не выбывает");
-    g.ghosts.forEach((p) => { if (!(g.B[p] >= 1 && g.B[p] + g.P[p] >= 3)) bad("выбыл без условия B≥1 и B+P≥3"); });
+    const mafs = M.mafiaIds(g);
+    if (mafs.length !== M.MAFIA_COUNT[n]) bad("не то число мафий");
+    if (g.end.winner === "city" && mafs.some((m) => g.P[m] < 3)) bad("победа города без поимки всех мафий");
+    if (g.end.winner === "mafia" && M.outCivil(g) < M.MAFIA_NEEDS[n]) bad("победа мафии без нужного числа выбывших");
+    if (mafs.length === 1 && g.ghosts.includes(mafs[0])) bad("единственная мафия не выбывает");
+    g.ghosts.forEach((p) => { if (g.roles[p] === "mafia" ? g.P[p] < 3 : !(g.B[p] >= 1 && g.B[p] + g.P[p] >= 3)) bad("выбыл без условия"); });
+    g.history.forEach((h) => { if (!h.shot) bad("действие без выстрела"); });
     stats[n].games++; stats[n][g.end.winner]++;
     stats[n].maxCircle = Math.max(stats[n].maxCircle, g.circle); stats[n].sumCircle += g.circle;
   }
@@ -301,6 +362,7 @@ function checkPrivacy(g, pid, inputs) {
   }
   if (/protect|shot"|susp"|lastProtect|acts|_acts|_votes|hostKey/.test(s)) bad(`экран игрока выдаёт источник/защиту: ${pid}`);
   if (v.me && v.me.role && v.me.role !== myRole) bad("не та роль");
+  if (v.mafia && myRole !== "mafia") bad("не-мафия видит мафий");
 }
 
 // история разговора (30.11): нажатая фраза попадает всем, чужая очередь и ответ без вопроса — отказ
