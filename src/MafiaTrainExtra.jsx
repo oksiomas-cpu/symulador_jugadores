@@ -6,6 +6,7 @@
 import React, { useState } from "react";
 import { TapText } from "./MafiaRules.jsx";
 import * as X from "./mafiaTrainExtra.js";
+import { StarLine, SkipBtn, SKIPPED } from "./MafiaTrainPlus.jsx";
 
 const INK = "#14221d", SOFT = "#4a6558", DEEP = "#206348", RED = "#d8342c", LINE = "#c1d0c2", MINT = "#e3f6ef";
 const optBtn = (state) => ({ fontSize: 19, minWidth: 80, minHeight: 46, borderRadius: 12, border: `1.5px solid ${state === "no" ? RED : state === "yes" ? DEEP : LINE}`, background: state === "yes" ? DEEP : "#fff", color: state === "yes" ? "#fff" : state === "no" ? RED : INK, fontWeight: 700, cursor: "pointer", padding: "4px 12px" });
@@ -23,6 +24,7 @@ export function MultiGap({ title, sub, text, rule, onDone }) {
   return <section className="mf-card" style={{ borderColor: DEEP, borderWidth: 2 }}>
     <h2 className="mf-label">{title}</h2>
     {sub && <div style={{ fontSize: 14, color: SOFT, marginBottom: 6 }}>{sub}</div>}
+    <StarLine errs={errs} />
     <div lang="es" style={{ fontSize: 20, lineHeight: 1.75 }}>
       {parts.map((p, i) => {
         if (typeof p === "string") return <TapText key={i} text={p} />;
@@ -35,6 +37,7 @@ export function MultiGap({ title, sub, text, rule, onDone }) {
     }}>{o}</button>)}</div>}
     {hint && <Note>{hint}</Note>}
     {done && <><div style={{ fontSize: 14, color: SOFT, margin: "6px 0" }}>🗣 Прочитай текст вслух целиком.</div><button className="mf-btn" onClick={() => onDone(errs)}>Дальше ▶</button></>}
+    {!done && <SkipBtn onSkip={() => onDone(SKIPPED)} />}
   </section>;
 }
 
@@ -50,6 +53,7 @@ export function FrameTask({ T, kind, onDone, onCancel }) {
   return <section className="mf-card" style={{ borderColor: DEEP, borderWidth: 2 }}>
     <h2 className="mf-label">🗣 Мой довод · {X.FRAME_HEAD[kind]}</h2>
     <div style={{ fontSize: 14, color: SOFT, marginBottom: 6 }}>Каждый пропуск — твоё решение: смотри на карты и в свою таблицу.</div>
+    <StarLine errs={errs} />
     <div lang="es" style={{ fontSize: 20, lineHeight: 1.75 }}>
       {parts.map((p, i) => {
         if (typeof p === "string") return <TapText key={i} text={p} />;

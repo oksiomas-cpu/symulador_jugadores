@@ -112,6 +112,7 @@ export function MafiaTrain() {
       {myRole && <div className="mf-personal">
         <Art name={ROLE[myRole].icon} size={33} /><strong>Ты — {ROLE[myRole].name}</strong>
         {iAmGhost ? <><Art name="role-ghost" size={26} /> Фантом</> : <Marks wounds={g.B[ME]} suspicions={g.P[ME]} />}
+        <span style={{ marginLeft: "auto", fontWeight: 800, whiteSpace: "nowrap" }} title="Звёзды за задания без ошибок">⭐ {T.stars || 0}</span>
       </div>}
       {g.stage !== "end" && <MarkStrip T={T} identities={identities} current={g.stage === "circle" ? g.order[g.speakerIdx] : null} />}
       {g.roles[ME] && (g.stage === "circle" || g.stage === "action" || g.stage === "revote") && <DedCard T={T} rerender={rerender} />}
@@ -158,6 +159,10 @@ export function MafiaTrain() {
     const mafiaAll = mafs;
     const win = g.end.winner === "mafia";
     const iWon = (myRole === "mafia") === win;
+    // Очки партии (Оксана 02.12, как в детской игре Taller): звезда за задание без ошибок, +5 за победу; итог копится на этом устройстве
+    const stars = T.stars || 0, pts = stars + (iWon ? 5 : 0);
+    if (!T.recorded) { T.recorded = 1; X.addScore(pts, iWon); }
+    const tot = X.readScore();
     return (
       <Page>{header}
         <Card style={{ textAlign: "center" }}>
@@ -165,6 +170,12 @@ export function MafiaTrain() {
           <div style={{ fontSize: 22, fontWeight: 700 }}>{win ? "Победила мафия" : "Город поймал мафию"}</div>
           <div style={{ color: C.inkSoft }}>{g.end.reason}</div>
           <div style={{ marginTop: 8, fontWeight: 700, color: iWon ? C.emerald : C.raspberry }}>{iWon ? "Твоя сторона победила!" : "В этот раз не вышло — попробуй ещё."}</div>
+        </Card>
+        <Card style={{ textAlign: "center" }}>
+          <H>Очки за партию</H>
+          <div style={{ fontSize: 22, fontWeight: 700 }}>⭐ {stars}{iWon ? " + 5 за победу" : ""} = {pts}</div>
+          <div style={{ marginTop: 6, color: C.inkSoft }}>Мои тренировки: партий {tot.games}, побед {tot.wins}, очков всего {tot.points}</div>
+          <div style={{ marginTop: 4, color: C.inkSoft, fontSize: 14 }}>Звезда — за задание без ошибок, +5 — за победу. Пропущенное задание звезды не даёт.</div>
         </Card>
         <Card><H>Кто был кем</H>{g.players.map((p) => <div key={p.id} className="mf-reveal-row">{avatar(p.id)} <b>{nm(p.id)}</b><Art name={ROLE[g.roles[p.id]].icon} size={34} />{ROLE[g.roles[p.id]].name}<Marks wounds={g.B[p.id]} suspicions={g.P[p.id]} /></div>)}</Card>
         <Card><H>Разбор: где врала мафия ({mafiaAll.map(nm).join(", ")})</H>
