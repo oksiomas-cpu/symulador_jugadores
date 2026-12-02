@@ -7,7 +7,7 @@
 // Движок — общий: api/_mafiaEngine.js. Проверка: scripts/test-mafia-train.mjs.
 // ============================================================
 import * as M from "../api/_mafiaEngine.js";
-import { SPEECHES, REASONS_SUPPORT, REASONS_ACCUSE, QUESTION_TOPICS, ABOUT_MARKS, topicsForCircle } from "./mafiaTexts.js";
+import { OPEN_MAFIA_PHRASES, SPEECHES, REASONS_SUPPORT, REASONS_ACCUSE, QUESTION_TOPICS, ABOUT_MARKS, topicsForCircle } from "./mafiaTexts.js";
 
 export const BOTS = [
   { name: "Ana", g: "f" }, { name: "Luis", g: "m" }, { name: "Carmen", g: "f" },
@@ -52,8 +52,14 @@ export function dealRoles(T) {
   M.deal(g, T.rng);
   const mine = g.roles[ME];
   const other = Object.keys(g.roles).find((p) => g.roles[p] === T.role);
-  if (mine !== T.role && other) { g.roles[other] = mine; g.roles[ME] = T.role; }
+  if (mine !== T.role && other) {
+    g.roles[other] = mine; g.roles[ME] = T.role;
+    // очередь выстрела двух мафий: игрок занимает место бота
+    if (g.mafiaOrder) g.mafiaOrder = g.mafiaOrder.map((x) => (x === other ? ME : x === ME ? other : x));
+  }
 }
+// напарники-мафии (на 7 их двое; мафия знает напарницу)
+const mates = (T, b) => (roleOf(T, b) === "mafia" ? M.mafiaIds(T.g).filter((x) => x !== b) : []);
 
 const nm = (T, pid) => T.names[pid];
 const isGhost = (T, pid) => T.g.ghosts.includes(pid);
@@ -85,7 +91,7 @@ function topSuspect(T, b) {
 }
 // мафия выбирает козла отпущения: того, кого больше всех подозревают честные, иначе — кто обвинял её
 function scapegoat(T, maf) {
-  const live = M.alive(T.g).filter((x) => x !== maf);
+  const live = M.alive(T.g).filter((x) => x !== maf && !mates(T, maf).includes(x));
   let best = live[0], bestS = -1;
   live.forEach((x) => {
     const s = T.bots.filter((b) => b !== maf && !isGhost(T, b)).reduce((a, b) => a + (T.sus[b][x] || 0), 0)
@@ -153,6 +159,13 @@ function botVisit(T, b) {
 export function botSpeech(T, b) {
   const g = T.g, rng = T.rng, role = roleOf(T, b);
   if (g.circle === 1) return botVisit(T, b);
+  if (isGhost(T, b) && role === "mafia") {
+    // пойманная мафия говорит открыто (Оксана 02.12): злится, призывает голосовать за честного
+    const live = M.alive(g).filter((x) => roleOf(T, x) !== "mafia");
+    const ph = pick(OPEN_MAFIA_PHRASES, rng);
+    const names = ph.es.includes("…") && live.length ? [nm(T, pick(live, rng))] : [];
+    return { es: fill(T, ph.es, names, b), ru: ruFill(ph.ru, names) };
+  }
   if (isGhost(T, b)) {
     const t = topSuspect(T, b);
     if (t.pid && t.score >= THR) { onAccuse(T, b, t.pid); return { es: `Desde fuera veo mejor. Creo que ${nm(T, t.pid)} es de la mafia.`, ru: `Со стороны мне виднее. Думаю, ${nm(T, t.pid)} — мафия.` }; }
@@ -318,7 +331,19 @@ export function playerAccuse(T, target) { onAccuse(T, ME, target); }
 export function playerSupport(T, target) { onSupport(T, ME, target); }
 
 // ---------- действие: ходы ботов ----------
-export function botActs(T) {
+// Две мафии (Оксана 02.12): обе предлагают цель, решает та, чья очередь.
+// Предложение бота-мафии на это действие (игрок-мафия видит его до своего решения).
+export function botProposal(T, b) {
+  const g = T.g, key = `${g.actionNo}:${b}`;
+  T.prop = T.prop || {};
+  if (!T.prop[key]) {
+    const st = M.secretTargets(g, b);
+    const acc = Object.keys(T.accused).filter((a) => (T.accused[a][b] || 0) > 0 && st.includes(a));
+    T.prop[key] = acc.length && T.rng() < 0.6 ? pick(acc, T.rng) : pick(st, T.rng);
+  }
+  return T.prop[key];
+}
+export function botActs(T, myPick = null) {
   const g = T.g, rng = T.rng, inputs = {};
   M.alive(g).forEach((b) => {
     if (b === ME) return;
@@ -331,8 +356,13 @@ export function botActs(T) {
       if (!vt.includes(vote)) vote = pick(vt, rng);
     }
     if (role === "mafia") {
-      const acc = Object.keys(T.accused).filter((a) => (T.accused[a][b] || 0) > 0 && st.includes(a));
-      target = acc.length && rng() < 0.6 ? pick(acc, rng) : pick(st, rng);
+      target = botProposal(T, b);
+      // решает бот, а напарница предложила другое — берёт её цель в половине случаев
+      const mate = mates(T, b).find((x) => !isGhost(T, x));
+      if (mate && M.mafiaShooter(g) === b) {
+        const mp = mate === ME ? myPick : botProposal(T, mate);
+        if (mp && st.includes(mp) && rng() < 0.5) target = mp;
+      }
     } else if (role === "doctor") {
       target = f0(T, b).B > 0 && st.includes(b) && rng() < 0.5 ? b : pick(st, rng);
     } else {
@@ -352,7 +382,8 @@ export function botRevotes(T) {
     if (!cands.length) return;
     let best = cands[0];
     const maf = roleOf(T, b) === "mafia";
-    cands.forEach((c) => { if (maf ? c !== b : (T.sus[b][c] || 0) > (T.sus[b][best] || 0)) best = c; });
+    if (maf) best = cands.find((c) => roleOf(T, c) !== "mafia") || cands[0];
+    else cands.forEach((c) => { if ((T.sus[b][c] || 0) > (T.sus[b][best] || 0)) best = c; });
     const c = M.checkRevote(g, b, best);
     if (c.ok) inputs[`rv:${g.actionNo}:${b}`] = c.value;
   });
@@ -366,4 +397,9 @@ export function afterResult(T) {
   if (last.cityChoice) T.bots.forEach((b) => { if (b !== last.cityChoice && T.sus[b][last.cityChoice] !== undefined) T.sus[b][last.cityChoice] += 0.3; });
   // В тренировке всё видно на картах (Оксана 01.12): в кого стреляла мафия — тот не мафия, честные боты его больше не подозревают
   if (last.shot) T.bots.forEach((b) => { if (b !== last.shot && roleOf(T, b) !== "mafia" && T.sus[b][last.shot] !== undefined) T.sus[b][last.shot] = -5; });
+  // поймана мафия (две мафии): честные боты присматриваются к тем, кого она защищала
+  (last.caught || []).forEach((m) => {
+    const sup = Object.keys(((T.supported || {})[m]) || {});
+    T.bots.forEach((b) => { if (roleOf(T, b) === "mafia") return; sup.forEach((x) => { if (x !== b && T.sus[b][x] !== undefined) T.sus[b][x] += 1; }); });
+  });
 }

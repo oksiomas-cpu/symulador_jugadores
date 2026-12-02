@@ -69,7 +69,8 @@ for (const role of ["civil", "doctor", "detective", "mafia"]) {
               BOT.dealRoles(T);
               if (g.roles[BOT.ME] !== role) bad(`игроку не та роль: ${g.roles[BOT.ME]} вместо ${role}`);
               const cnt = {}; Object.values(g.roles).forEach((r) => { cnt[r] = (cnt[r] || 0) + 1; });
-              if (cnt.mafia !== 1 || cnt.doctor !== 1 || cnt.detective !== 1) bad(`роли сломаны: ${JSON.stringify(cnt)}`);
+              if (cnt.mafia !== M.MAFIA_COUNT[size] || cnt.doctor !== 1 || cnt.detective !== 1) bad(`роли сломаны: ${JSON.stringify(cnt)}`);
+              if (M.mafiaIds(g).some((x) => g.roles[x] !== "mafia")) bad("очередь выстрела не совпадает с мафиями");
             } else M.startAction(g);
           } else if (g.stage === "roles" || g.stage === "result") {
             if (g.stage === "result") {
@@ -100,19 +101,23 @@ for (const role of ["civil", "doctor", "detective", "mafia"]) {
             }
             M.nextCircle(g, rng); T.answered = [];
           } else if (g.stage === "action") {
-            const inputs = X.fixBotDoctor(T, BOT.botActs(T));
+            const myPick = g.roles[BOT.ME] === "mafia" && !g.ghosts.includes(BOT.ME) ? pick(M.secretTargets(g, BOT.ME), rng) : null;
+            const inputs = X.fixBotDoctor(T, BOT.botActs(T, myPick));
+            // две мафии: бот-мафия не целится в напарницу; выстрел есть всегда
+            M.liveMafia(g).forEach((m) => { const a = inputs[`act:${g.actionNo}:${m}`]; if (a && g.roles[a.target] === "mafia") bad("мафия целится в напарницу"); });
             // Доктор по кругу (02.12): выбор доктора всегда из разрешённых правилом
             const doc = Object.keys(g.roles).find((x) => g.roles[x] === "doctor");
             const allowed = doc && M.alive(g).includes(doc) ? X.docTargets(T, doc) : [];
             if (!g.ghosts.includes(BOT.ME)) {
               const vt = M.voteTargets(g, BOT.ME), st = g.roles[BOT.ME] === "doctor" ? X.docTargets(T, BOT.ME) : M.secretTargets(g, BOT.ME);
-              const c = M.checkAct(g, BOT.ME, { vote: M.voteOpen(g) ? pick(vt, rng) : null, target: pick(st, rng) });
+              const c = M.checkAct(g, BOT.ME, { vote: M.voteOpen(g) ? pick(vt, rng) : null, target: myPick || pick(st, rng) });
               if (c.ok) inputs[`act:${g.actionNo}:${BOT.ME}`] = c.value; else bad(`ход игрока: ${c.error}`);
             }
             const di = doc && inputs[`act:${g.actionNo}:${doc}`];
             if (di && !allowed.includes(di.target)) bad(`доктор нарушил круг: ${di.target} не из ${allowed.join(",")}`);
             if (di && di.target === doc && g.actionNo === 1) bad("доктор защитил себя в первом действии");
             const r = M.closeAction(g, inputs, true); if (!r.ok) bad(`closeAction: ${r.error}`);
+            if (r.ok && g.history.length && !g.history[g.history.length - 1].shot) bad("действие без выстрела");
           } else if (g.stage === "revote") {
             const inputs = BOT.botRevotes(T);
             const cands = g.revote.candidates.filter((c) => c !== BOT.ME);
@@ -127,7 +132,7 @@ for (const role of ["civil", "doctor", "detective", "mafia"]) {
         if (T.lies.some((l) => g.roles[l.who] !== "mafia")) bad("в журнале лжи честный бот");
       } catch (e) { bad(`${role}/${size}/${seed}: ${e.message}`); }
     }
-    console.log(`  ${role === "mafia" ? "🔫" : role === "doctor" ? "🩺" : role === "detective" ? "🕵️" : "🏠"} ${role} · ${size} игроков: ${games} партий до конца · город поймал мафию в ${Math.round(100 * city / Math.max(1, games))}%`);
+    console.log(`  ${role === "mafia" ? "🔫" : role === "doctor" ? "🩺" : role === "detective" ? "🕵️" : "🏠"} ${role} · ${size} игроков: ${games} партий до конца · город ${M.MAFIA_COUNT[size] > 1 ? "поймал обеих мафий" : "поймал мафию"} в ${Math.round(100 * city / Math.max(1, games))}%`);
     if (role !== "mafia" && size >= 5 && city === 0) bad(`${role}/${size}: город ни разу не поймал мафию`);
   }
 }

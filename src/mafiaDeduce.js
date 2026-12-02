@@ -9,6 +9,9 @@
 // ============================================================
 export const UNIQ = ["mafia", "doctor", "detective"];
 export const roleList = (size) => (size === 3 ? UNIQ : [...UNIQ, "civil"]);
+// Сколько карт каждой роли за столом (на 7 — две мафии, Оксана 02.12.2026)
+const MAF_N = { 7: 2 };
+export const roleCount = (size, r) => (r === "mafia" ? MAF_N[size] || 1 : r === "civil" ? size - (MAF_N[size] || 1) - 2 : 1);
 
 // Метки игрока по истории партии, по порядку действий
 export function marksOf(g, pid) {
@@ -36,7 +39,10 @@ export function fixedSet(g, me) {
   const F = new Set(), my = g.roles[me];
   if (!my) return F;
   roleList(g.size).forEach((r) => { if (r !== my) F.add(me + ":" + r); });
-  if (my !== "civil") g.players.forEach((p) => { if (p.id !== me) F.add(p.id + ":" + my); });
+  // мафии знают друг друга: напарница — мафия, остальные — нет
+  const mates = my === "mafia" ? g.players.map((p) => p.id).filter((x) => x !== me && g.roles[x] === "mafia") : [];
+  mates.forEach((x) => roleList(g.size).forEach((r) => { if (r !== "mafia") F.add(x + ":" + r); }));
+  if (my !== "civil") g.players.forEach((p) => { if (p.id !== me && !mates.includes(p.id)) F.add(p.id + ":" + my); });
   return F;
 }
 // Прямые выводы по правилам игры: ключ «игрок:роль» → почему этот игрок НЕ эта роль
@@ -59,15 +65,16 @@ export function closure(g, me) {
   const put = (k) => { if (!A.has(k)) { A.add(k); chg = true; } };
   while (chg) {
     chg = false;
-    UNIQ.forEach((r) => { const c = seat.filter((id) => !A.has(id + ":" + r)); if (c.length === 1) R.forEach((r2) => { if (r2 !== r) put(c[0] + ":" + r2); }); });
-    seat.forEach((id) => { const left = R.filter((r) => !A.has(id + ":" + r)); if (left.length === 1 && left[0] !== "civil") seat.forEach((o) => { if (o !== id) put(o + ":" + left[0]); }); });
-    if (g.size > 3) { const c = seat.filter((id) => !A.has(id + ":civil")); if (c.length === g.size - 3) c.forEach((id) => UNIQ.forEach((r) => put(id + ":" + r))); }
+    // в столбце роли осталось ровно столько кандидатов, сколько карт → все они эта роль
+    R.forEach((r) => { const c = seat.filter((id) => !A.has(id + ":" + r)); if (c.length === roleCount(g.size, r)) c.forEach((id) => R.forEach((r2) => { if (r2 !== r) put(id + ":" + r2); })); });
+    // все карты роли найдены (у них осталась только эта роль) → у остальных её нет
+    R.forEach((r) => { const sure = seat.filter((id) => R.every((x) => x === r || A.has(id + ":" + x))); if (sure.length === roleCount(g.size, r)) seat.forEach((o) => { if (!sure.includes(o)) put(o + ":" + r); }); });
   }
   return A;
 }
 export function sureYes(g, me, k, A) {
   const [id, r] = k.split(":"), R = roleList(g.size);
-  return R.filter((x) => x !== r).every((x) => A.has(id + ":" + x)) || (UNIQ.includes(r) && g.players.every((p) => p.id === id || A.has(p.id + ":" + r)));
+  return R.filter((x) => x !== r).every((x) => A.has(id + ":" + x)) || (roleCount(g.size, r) === 1 && g.players.every((p) => p.id === id || A.has(p.id + ":" + r)));
 }
 // Проверка таблицы по желанию игрока: miss — чего не хватает, bad — что поставлено без доказательства
 export function checkTable(g, me, tbl) {
