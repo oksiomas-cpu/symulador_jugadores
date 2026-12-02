@@ -184,7 +184,7 @@ console.log("\n🎭 Мафия · автопроверка\n");
   }
   eq(g.end && g.end.winner, "city", "поимка мафии → победа города");
 }
-for (const n of [3, 5, 7]) { // победа мафии по числу выбывших
+for (const n of [3, 4, 5, 6, 7]) { // победа мафии по числу выбывших (4 и 6 — Оксана 02.12)
   const { g, rng } = setup(n, 10 + n);
   const maf = who(g, "mafia");
   let guard = 0;
@@ -221,7 +221,7 @@ console.log(`  ✅ сценарии раздела 9 (${fails.length ? "есть
 
 /* ---- 2. Случайные партии ---- */
 const stats = {};
-for (const n of [3, 5, 7]) {
+for (const n of [3, 4, 5, 6, 7]) {
   stats[n] = { games: 0, mafia: 0, city: 0, maxCircle: 0, sumCircle: 0 };
   for (let s = 0; s < 3000; s++) {
     const rng = rngFrom(1000 * n + s);
@@ -254,6 +254,13 @@ for (const n of [3, 5, 7]) {
         const c = M.checkAct(g, pid, val); if (!c.ok) { bad(`случайный ход отклонён: ${c.error}`); continue; }
         inputs[`act:${g.actionNo}:${pid}`] = c.value;
       }
+      // доктор по кругу (02.12): не тот же два действия подряд, себя не в первом действии, повтор в круге — не больше одного
+      { const doc = Object.keys(g.roles).find((x) => g.roles[x] === "doctor"), di = doc && inputs[`act:${g.actionNo}:${doc}`];
+        if (di) {
+          if (g.lastProtect && di.target === g.lastProtect && M.secretTargets(g, doc).length > 1) bad("доктор защитил того же два действия подряд");
+          if (g.actionNo === 1 && di.target === doc) bad("доктор защитил себя в первом действии");
+          if (g.docJoker && (g.docCycle || []).includes(di.target) && M.secretTargets(g, doc).some((x) => !(g.docCycle || []).includes(x))) bad("доктор второй раз вне очереди в одном круге");
+        } }
       // экраны игроков во время действия
       for (const p of g.players) checkPrivacy(g, p.id, inputs);
       M.closeAction(g, inputs, true);
@@ -320,7 +327,7 @@ function checkPrivacy(g, pid, inputs) {
   console.log("  ✅ история разговора: фразы с пульта видны всем, проверки очереди работают");
 }
 
-for (const n of [3, 5, 7]) {
+for (const n of [3, 4, 5, 6, 7]) {
   const st = stats[n];
   console.log(`  ✅ ${n} игроков: ${st.games} партий до конца · мафия ${st.mafia} / город ${st.city} · в среднем кругов ${(st.sumCircle / Math.max(1, st.games)).toFixed(1)}, максимум ${st.maxCircle}${st.unfinished ? ` · не закончились за 200 действий: ${st.unfinished}` : ""}`);
 }

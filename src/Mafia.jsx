@@ -25,7 +25,7 @@ const ROLE = {
   detective: { name: "Детектив", color: C.goldDeep },
   civil: { name: "Мирный", color: C.inkSoft },
 };
-const NEEDS = { 3: 1, 5: 2, 7: 4 };
+const NEEDS = { 3: 1, 4: 2, 5: 2, 6: 3, 7: 4 };
 const SECRET_Q = { mafia: "в кого стреляешь?", doctor: "кого защищаешь?", detective: "кого подозреваешь?", civil: "кто, по-твоему, мафия?" };
 
 async function api(payload) {
@@ -87,6 +87,29 @@ function GenderPick({ gender, setGender }) {
       <div style={{ display: "flex", gap: 8 }}>{b("m", "Я — он")}{b("f", "Я — она")}</div>
     </Card>
   );
+}
+// Таблица выводов игрока (Оксана 01.12): личное дело игрока — ✗ точно нет, ? подозреваю, ✓ точно да; ошибаться можно, пульт не проверяет.
+const DED_ROLES = (size) => (size === 3 ? ["mafia", "doctor", "detective"] : ["mafia", "doctor", "detective", "civil"]);
+const DED_COL = { mafia: ["🔫", "Мафия"], doctor: ["🩺", "Доктор"], detective: ["🕵️", "Детектив"], civil: ["🏠", "Мирный"] };
+function LiveDed({ code, meId, role, size, players }) {
+  const key = `mafia_ded_${code}_${meId}`;
+  const [tbl, setTbl] = useState(() => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; } });
+  const put = (k, v) => { const t = { ...tbl, [k]: v }; setTbl(t); try { localStorage.setItem(key, JSON.stringify(t)); } catch (e) { /* ничего */ } };
+  const R = DED_ROLES(size);
+  const fixed = (id, r) => (id === meId ? (r === role ? "✓" : "✗") : role !== "civil" && r === role ? "✗" : null);
+  return <details className="mf-card" style={{ padding: "10px 12px" }}>
+    <summary style={{ cursor: "pointer", fontWeight: 700, color: C.goldDeep }}>🧮 Моя таблица выводов</summary>
+    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 15, marginTop: 6 }}>
+      <thead><tr><th />{R.map((r) => <th key={r} style={{ fontSize: 12, color: C.inkSoft, padding: 2 }}>{DED_COL[r][0]}<br />{DED_COL[r][1]}</th>)}</tr></thead>
+      <tbody>{players.map((p) => <tr key={p.id} style={{ borderTop: `1px solid ${C.line}` }}>
+        <td style={{ fontWeight: 700, padding: "3px 4px", whiteSpace: "nowrap", textDecoration: p.ghost ? "line-through" : "none" }}>{p.name}{p.id === meId ? " (ты)" : ""}</td>
+        {R.map((r) => { const k = p.id + ":" + r, fx = fixed(p.id, r), v = fx || tbl[k] || "";
+          return <td key={r} style={{ padding: 2, textAlign: "center" }}><button disabled={!!fx} onClick={() => put(k, v === "" ? "✗" : v === "✗" ? "?" : v === "?" ? "✓" : "")}
+            style={{ width: "100%", minHeight: 36, borderRadius: 10, border: `1.5px ${fx ? "dashed" : "solid"} ${C.line}`, background: v === "✓" ? (fx ? "#e3f6ef" : C.emerald) : v === "✗" ? "#e3f6ef" : v === "?" ? "#fff4d6" : "#fff", color: v === "✓" && !fx ? "#fff" : C.ink, fontSize: 17 }}>{v || "·"}</button></td>; })}
+      </tr>)}</tbody>
+    </table>
+    <div style={{ fontSize: 13, color: C.inkSoft, marginTop: 4 }}>Нажимай на клетку: ✗ — точно нет, ? — подозреваю, ✓ — точно да. Таблица твоя: её видишь только ты, ошибаться можно.</div>
+  </details>;
 }
 const Sub = ({ children }) => <div style={{ marginTop: 14, marginBottom: 2, fontWeight: 700, color: C.goldDeep }}>{children}</div>;
 
@@ -332,6 +355,7 @@ function MafiaPlayerInner({ gender, setGender }) {
     </div>
   );
   const headerWithRules = <>{header}<div style={{ display: "flex", justifyContent: "flex-end", margin: "-4px 0 8px" }}><RulesButton /></div>
+    {role && ["circle", "action", "revote", "result"].includes(view.stage) && <LiveDed code={view.code} meId={me.id} role={role} size={view.size} players={players} />}
     {["circle", "action", "revote", "result"].includes(view.stage) && <TalkLog talk={view.talk} players={players} />}</>;
   const myPicked = (view.talk || []).filter((x) => x.who === me.id && x.circle === view.circle).map((x) => x.es);
   const say = (kind, es, ru, to) => { if (!myPicked.includes(es)) send({ action: "say", kind, es, ru, to }); };
@@ -441,8 +465,8 @@ function MafiaPlayerInner({ gender, setGender }) {
             <div style={{ color: C.inkSoft, fontSize: 14 }}>{myTurn ? SAY_HINT + " Можно своими словами — тогда просто говори." : "Это подсказка: прочитай и скажи вслух — можно своими словами."}</div>
             <List items={speech} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
             <details style={{ marginTop: 14 }}>
-              <summary style={{ fontWeight: 700, color: C.goldDeep, cursor: "pointer" }}>Открыть роль — только в конце игры</summary>
-              <div style={{ color: C.inkSoft, fontSize: 14, marginTop: 6 }}>Называй только итог — не кого и не когда. Пульт роль не подтверждает.</div>
+              <summary style={{ fontWeight: 700, color: C.goldDeep, cursor: "pointer" }}>🃏 Карты на стол — открыть карту, попросить защиты</summary>
+              <div style={{ color: C.inkSoft, fontSize: 14, marginTop: 6 }}>С третьего круга любой может открыть свою карту. Мафия может соврать — пульт роль не подтверждает. Кто попросил защиты вслух, того доктор может защитить вне очереди (раз за круг).</div>
               <List items={REVEAL.filter((r) => (REVEAL_BY_ROLE[role] || []).includes(r.id))} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
             </details>
           </Card>
@@ -511,6 +535,7 @@ function MafiaPlayerInner({ gender, setGender }) {
         )}
         <Card style={{ borderColor: M.color, borderWidth: 2 }}>
           <StepTitle n={view.voteOpen ? 2 : 1} icon={`role-${role || "civil"}`} text={M.q} active={!view.voteOpen || !!vote} />
+          {role === "doctor" && <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Защищаешь по кругу: каждого по разу. Себя — когда захочешь, но не в первом действии. Вне очереди — того, кто попросил вслух, раз за круг. Никого два действия подряд. Погашенные карточки сейчас выбрать нельзя.</div>}
           <GameCards roster={players} players={others} allowed={view.secretTargets || []} picked={target} onPick={(id) => fire(vote, id)} mark={M.icon} locked={view.voteOpen && !vote} />
           {view.voteOpen && !vote && <div style={{ textAlign: "center", marginTop: 8, color: C.inkSoft }}>⬆ сначала голос города</div>}
         </Card>
