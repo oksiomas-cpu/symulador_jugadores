@@ -24,6 +24,17 @@ const ROLE = {
   mafia: { name: "Мафия", icon: "role-mafia", act: "В кого стреляешь?" },
 };
 const ME = BOT.ME;
+// Режим проверки для Оксаны (02.12): по ссылке ?mafia&admin=1 тренировка идёт без упражнений —
+// фразы сразу в историю, без хроники, выводов и ser/estar. Выключается кнопкой в шапке или ?admin=0.
+const NOEX_KEY = "mf_noex";
+function readNoEx() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    if (q.has("admin")) { if (q.get("admin") === "0") localStorage.removeItem(NOEX_KEY); else localStorage.setItem(NOEX_KEY, "1"); }
+    return !!localStorage.getItem(NOEX_KEY);
+  } catch (e) { return false; }
+}
+let NOEX = readNoEx();
 const TRAIN_PORTRAITS = [
   { portrait: "bun", tone: "rose" },    // Ana
   { portrait: "crop", tone: "blue" },   // Luis
@@ -109,6 +120,10 @@ export function MafiaTrain() {
         <button className="mf-choice mf-small" onClick={restart}>Заново</button>
       </header>
       <div style={{ display: "flex", justifyContent: "flex-end", margin: "-4px 0 8px" }}><RulesButton tab="train" /></div>
+      {NOEX && <div style={{ display: "flex", alignItems: "center", gap: 8, background: "#fff4d6", border: "1.5px solid #d9b44a", borderRadius: 10, padding: "6px 10px", marginBottom: 8, fontSize: 14 }}>
+        <b>Режим проверки: без упражнений</b>
+        <button className="mf-choice mf-small" style={{ marginLeft: "auto" }} onClick={() => { try { localStorage.removeItem(NOEX_KEY); } catch (e) { /* ничего */ } NOEX = false; rerender(); }}>Выключить</button>
+      </div>}
       {myRole && <div className="mf-personal">
         <Art name={ROLE[myRole].icon} size={33} /><strong>Ты — {ROLE[myRole].name}</strong>
         {iAmGhost ? <><Art name="role-ghost" size={26} /> Фантом</> : <Marks wounds={g.B[ME]} suspicions={g.P[ME]} />}
@@ -233,7 +248,7 @@ export function MafiaTrain() {
             {(r.caught || []).map((e) => <div key={"c" + e.id} style={{ fontWeight: 700 }}><Art name="role-mafia" /> Поймана мафия: <b>{nm(e.id)}</b>! Вторая мафия ещё за столом.</div>)}
           </div>
         </Card>
-        <Btn onClick={() => { T.post = "cronica"; rerender(); }}>🌙 Хроника ночи →</Btn>
+        <Btn onClick={() => { if (NOEX) { T.post = null; BOT.afterResult(T); M.nextCircle(g, T.rng); T.answered = []; setUi({}); rerender(); } else { T.post = "cronica"; rerender(); } }}>{NOEX ? `Круг ${g.circle + 1} →` : "🌙 Хроника ночи →"}</Btn>
       </Page>
     );
   }
@@ -305,7 +320,7 @@ export function MafiaTrain() {
 
   // ser / estar с прилагательными, раз за круг (с круга 2), перед действием
   T.adjDone = T.adjDone || {};
-  if (circleOver && g.circle >= 2 && !T.adjDone[g.circle]) {
+  if (circleOver && g.circle >= 2 && !T.adjDone[g.circle] && !NOEX) {
     T.adj = T.adj && T.adjC === g.circle ? T.adj : X.adjTask(T); T.adjC = g.circle;
     return <Page>{header}<MultiGap key={"adj" + g.circle} title="✏️ Ser или estar? Меняется смысл" sub="Одно и то же слово, другой смысл. Прочитай всю фразу, потом выбирай." text={T.adj.txt} rule={T.adj.rule} onDone={(e) => { if (!e) T.stars = (T.stars || 0) + 1; T.adjDone[g.circle] = 1; rerender(); }} /></Page>;
   }
@@ -335,7 +350,7 @@ export function MafiaTrain() {
       }
       // Упражнение круга (Оксана 01.12): одна реплика бота за круг — пропуск ser / estar / hay или «найди ошибку», виды чередуются
       T.exDone = T.exDone || {};
-      const exItem = g.circle >= 2 && !T.exDone[g.circle] && items.find((x) => DD.gapify(x.es));
+      const exItem = !NOEX && g.circle >= 2 && !T.exDone[g.circle] && items.find((x) => DD.gapify(x.es));
       if (exItem) { T.exDone[g.circle] = 1; T.turn.ex = { who: nm(exItem.who), es: exItem.es, mode: g.circle % 2 ? "err" : "gap" }; T.turn.pending = items; }
       else items.forEach((x) => T.feed.push(x));
     }
@@ -366,7 +381,7 @@ export function MafiaTrain() {
   const live = M.alive(g).filter((x) => x !== ME);
   const said = ui.said;
   // Своя фраза собирается из плашек (Оксана 01.12): выбрал смысл → конструктор → фраза в историю
-  const sayB = (es0, ru, side) => { const es = g.circle === 1 ? es0.replace("…", nm(ME)).replace(/ ([.,])/g, "$1") : es0; T.buildCb = () => { push(ME, es, ru); if (side) side(); }; setUi({ ...ui, build: { es, ru } }); };
+  const sayB = (es0, ru, side) => { const es = g.circle === 1 ? es0.replace("…", nm(ME)).replace(/ ([.,])/g, "$1") : es0; if (NOEX) { push(ME, es, ru); if (side) side(); setUi({ ...ui, said: true }); return; } T.buildCb = () => { push(ME, es, ru); if (side) side(); }; setUi({ ...ui, build: { es, ru } }); };
   // Мой довод (с круга 3): рамка растёт от круга к кругу
   if (ui.move === "frame" && !said && !ui.build) {
     T.frameK = T.frameK || {};
