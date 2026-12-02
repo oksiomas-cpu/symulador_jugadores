@@ -510,8 +510,8 @@ function MafiaPlayerInner({ gender, setGender }) {
               <div style={{ margin: "10px 0 4px", color: C.inkSoft, fontSize: 14 }}>{move === "acc" ? "Кого обвиняешь?" : "Кого поддерживаешь?"}</div>
               <GameStyle /><GameCards roster={players} players={players.filter((p) => p.id !== me.id && !p.ghost)} allowed={players.map((p) => p.id)} picked={moveTo} onPick={setMoveTo} />
               {moveTo && <List items={(move === "acc" ? REASONS_ACCUSE : REASONS_SUPPORT).filter((r) => !r.es.includes("…")).map((r) => ({
-                es: `Creo que ${nameIn(players, moveTo)} ${move === "acc" ? "es" : "no es"} de la mafia, porque ${r.es}`,
-                ru: `Думаю, ${nameIn(players, moveTo)} ${move === "acc" ? "—" : "не"} мафия, потому что ${r.ru}`,
+                es: `Creo que ${nameIn(players, moveTo).replace(/ 🤖$/, "")} ${move === "acc" ? "es" : "no es"} de la mafia, porque ${r.es}`,
+                ru: `Думаю, ${nameIn(players, moveTo).replace(/ 🤖$/, "")} ${move === "acc" ? "—" : "не"} мафия, потому что ${r.ru}`,
               }))} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />}
             </>}
             {move === "me" && <List items={speech} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />}
