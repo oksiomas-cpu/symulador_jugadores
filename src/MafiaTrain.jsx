@@ -13,7 +13,7 @@ import { MarkStrip, DedCard, DeduceStep, ConfirmTask, GapTask, Builder } from ".
 import * as DD from "./mafiaDeduce.js";
 import * as X from "./mafiaTrainExtra.js";
 import { MultiGap, FrameTask } from "./MafiaTrainExtra.jsx";
-import { VISITKA, SPEECHES, GHOST_PHRASES, OPEN_MAFIA_PHRASES, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ROLE_HINTS, GHOST_HINT, MARKS_HINT } from "./mafiaTexts.js";
+import { VISITKA, SPEECHES, GHOST_PHRASES, OPEN_MAFIA_PHRASES, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, SELF_DEFENSE, ROLE_HINTS, GHOST_HINT, MARKS_HINT } from "./mafiaTexts.js";
 
 const C = { inkSoft: "#4a6558", gold: "#adc8b6", goldDeep: "#315d4b", raspberry: "#8caa97", emerald: "#206348", line: "#c1d0c2" };
 const SERIF = "system-ui, sans-serif";
@@ -406,7 +406,7 @@ export function MafiaTrain() {
         const ru = `Думаю, ${nm(tg)} ${mv === "acc" ? "—" : "не"} мафия, потому что ${r.ru}`;
         return <Phrase key={r.id} es={es} ru={ru} onClick={() => sayB(es, ru, () => (mv === "acc" ? BOT.playerAccuse(T, tg) : BOT.playerSupport(T, tg)))} />;
       })}
-      {mv === "me" && [MOVES[0], ...ABOUT_MARKS, ...SPEECHES[myRole][3]].map((p) => <Phrase key={p.id + p.es} es={gz(p.es)} ru={p.ru} onClick={() => sayB(gz(p.es), p.ru)} />)}
+      {mv === "me" && [...SELF_DEFENSE, ...ABOUT_MARKS, ...SPEECHES[myRole][3]].map((p) => <Phrase key={p.id + p.es} es={gz(p.es)} ru={p.ru} onClick={() => sayB(gz(p.es), p.ru)} />)}
     </>;
   }
   const canAsk = g.circle >= 2;
