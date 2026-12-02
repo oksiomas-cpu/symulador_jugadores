@@ -9,7 +9,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { Art, Avatar, Marks, Seat, playerIdentity } from "./mafia-ui.jsx";
 import { RulesButton, GameWords, TapText, SayRow, SAY_HINT } from "./MafiaRules.jsx";
 import { topicsForCircle } from "./mafiaTexts.js";
-import { VISITKA, SPEECHES, GHOST_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE } from "./mafiaTexts.js";
+import { VISITKA, SPEECHES, GHOST_PHRASES, OPEN_MAFIA_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE } from "./mafiaTexts.js";
 
 const C = {
   cream: "#edf5ee", creamDeep: "#e0eee3", card: "#FFFFFF",
@@ -91,12 +91,18 @@ function GenderPick({ gender, setGender }) {
 // Таблица выводов игрока (Оксана 01.12): личное дело игрока — ✗ точно нет, ? подозреваю, ✓ точно да; ошибаться можно, пульт не проверяет.
 const DED_ROLES = (size) => (size === 3 ? ["mafia", "doctor", "detective"] : ["mafia", "doctor", "detective", "civil"]);
 const DED_COL = { mafia: ["🔫", "Мафия"], doctor: ["🩺", "Доктор"], detective: ["🕵️", "Детектив"], civil: ["🏠", "Мирный"] };
-function LiveDed({ code, meId, role, size, players }) {
+function LiveDed({ code, meId, role, size, players, mate }) {
   const key = `mafia_ded_${code}_${meId}`;
   const [tbl, setTbl] = useState(() => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; } });
   const put = (k, v) => { const t = { ...tbl, [k]: v }; setTbl(t); try { localStorage.setItem(key, JSON.stringify(t)); } catch (e) { /* ничего */ } };
   const R = DED_ROLES(size);
-  const fixed = (id, r) => (id === meId ? (r === role ? "✓" : "✗") : role !== "civil" && r === role ? "✗" : null);
+  // напарник-мафия и пойманная (открытая) мафия известны точно (две мафии на 7)
+  const fixed = (id, r) => {
+    if (id === meId) return r === role ? "✓" : "✗";
+    const p = players.find((x) => x.id === id);
+    if (id === mate || (p && p.openMafia)) return r === "mafia" ? "✓" : "✗";
+    return role !== "civil" && r === role ? "✗" : null;
+  };
   return <details className="mf-card" style={{ padding: "10px 12px" }}>
     <summary style={{ cursor: "pointer", fontWeight: 700, color: C.goldDeep }}>🧮 Моя таблица выводов</summary>
     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 15, marginTop: 6 }}>
@@ -216,7 +222,8 @@ function ResultPublic({ result, players }) {
         <VoteCount count={result.revoteCount} players={players} label="Переголосование" />
         {result.eliminated.length
           ? result.eliminated.map((e) => <div key={e.id}><Art name="role-ghost" /> Выбывает <b>{e.name}</b> — <Art name={`role-${e.role}`} /> {ROLE[e.role].name}</div>)
-          : "Никто не выбыл."}
+          : (result.caught || []).length ? null : "Никто не выбыл."}
+        {(result.caught || []).map((e) => <div key={"c" + e.id} style={{ fontWeight: 800 }}><Art name="role-mafia" /> Поймана мафия: <b>{e.name}</b>! Вторая мафия ещё за столом.</div>)}
       </div>
     </Card>
   );
@@ -355,7 +362,7 @@ function MafiaPlayerInner({ gender, setGender }) {
     </div>
   );
   const headerWithRules = <>{header}<div style={{ display: "flex", justifyContent: "flex-end", margin: "-4px 0 8px" }}><RulesButton /></div>
-    {role && ["circle", "action", "revote", "result"].includes(view.stage) && <LiveDed code={view.code} meId={me.id} role={role} size={view.size} players={players} />}
+    {role && ["circle", "action", "revote", "result"].includes(view.stage) && <LiveDed code={view.code} meId={me.id} role={role} size={view.size} players={players} mate={view.mafia && view.mafia.partner} />}
     {["circle", "action", "revote", "result"].includes(view.stage) && <TalkLog talk={view.talk} players={players} />}</>;
   const myPicked = (view.talk || []).filter((x) => x.who === me.id && x.circle === view.circle).map((x) => x.es);
   const say = (kind, es, ru, to) => { if (!myPicked.includes(es)) send({ action: "say", kind, es, ru, to }); };
@@ -366,6 +373,12 @@ function MafiaPlayerInner({ gender, setGender }) {
   );
   const pickGender = !gender && view.stage !== "end" && view.stage !== "lobby" ? <GenderPick gender={gender} setGender={setGender} /> : null;
   const myElim = role && ELIMINATION[role];
+  const openMafCard = me.ghost && role === "mafia" ? (
+    <Card style={{ borderColor: C.raspberry, borderWidth: 2 }}>
+      <H><Art name="role-mafia" /> Тебя поймали — все знают, что ты мафия</H>
+      <div style={{ color: C.inkSoft, fontSize: 15 }}>Ты больше не стреляешь и не голосуешь, но говоришь — уже открыто, как мафия: можно злиться на всех и звать голосовать за кого-то. Вторая мафия решит, слушать тебя или нет.</div>
+    </Card>
+  ) : null;
   const elimCard = myElim ? (
     <Card style={{ borderColor: C.ghost, borderWidth: 2 }}>
       <H><Art name="role-ghost" /> Тебя выбили — скажи всем свою роль</H>
@@ -414,7 +427,8 @@ function MafiaPlayerInner({ gender, setGender }) {
         <div style={{ fontSize: 28, fontWeight: 700, color: ROLE[role].color }}>{ROLE[role].name}</div>
         <div style={{ marginTop: 10, color: C.inkSoft }}>{ROLE_HINTS[role]}</div>
         <div style={{ marginTop: 8, color: C.inkSoft, fontSize: 14 }}>{MARKS_HINT}</div>
-        <div style={{ marginTop: 10, fontSize: 14, color: C.inkSoft }}>Роль видишь только ты. Мафия побеждает, если выбьет {NEEDS[view.size]} из {view.size}.</div>
+        {view.mafia && <div style={{ marginTop: 12, fontSize: 18, fontWeight: 700 }}>Вторая мафия — <b>{nameIn(players, view.mafia.partner)}</b>.<div style={{ fontSize: 14, fontWeight: 400, color: C.inkSoft }}>Стреляете по очереди: оба предлагаете цель на пульте, решает тот, чья очередь. Выстрел один на двоих и обязателен. Остальные ваших предложений не видят.</div></div>}
+        <div style={{ marginTop: 10, fontSize: 14, color: C.inkSoft }}>Роль видишь только ты. {view.size === 7 ? "За столом две мафии. Город побеждает, когда поймает обеих. " : ""}Мафия побеждает, если выбьет {NEEDS[view.size]} из {view.size}.</div>
         <div style={{ marginTop: 6, fontSize: 14, color: C.inkSoft }}>Забудешь — кнопка «Моя роль» вверху покажет её снова.</div>
       </Card>
     </Page>
@@ -422,15 +436,16 @@ function MafiaPlayerInner({ gender, setGender }) {
 
   // ---- круг выступлений
   if (view.stage === "circle") {
-    const speech = view.circle === 1 ? VISITKA : me.ghost ? GHOST_PHRASES : ((SPEECHES[role] || {})[view.circle >= 3 ? 3 : 2] || []);
-    const title = view.circle === 1 ? "Твоя визитка" : me.ghost ? "Фразы фантома" : view.circle === 2 ? "«Я не мафия, потому что…»" : "Твоё выступление";
+    const openMaf = me.ghost && role === "mafia";
+    const speech = view.circle === 1 ? VISITKA : openMaf ? OPEN_MAFIA_PHRASES : me.ghost ? GHOST_PHRASES : ((SPEECHES[role] || {})[view.circle >= 3 ? 3 : 2] || []);
+    const title = view.circle === 1 ? "Твоя визитка" : openMaf ? "Ты пойманная мафия — говори открыто" : me.ghost ? "Фразы фантома" : view.circle === 2 ? "«Я не мафия, потому что…»" : "Твоё выступление";
     const canAsk = myTurn && view.circle >= 2 && (view.askTargets || []).length > 0;
     const openTopics = topicsForCircle(QUESTION_TOPICS, view.circle); // вопросы по моменту игры (Оксана, 29.11)
     const topicObj = openTopics.find((t) => t.id === topic);
     return (
       <Page>{headerWithRules}{counters}
         {pickGender}
-        {me.ghost && elimCard}
+        {me.ghost && (openMafCard || elimCard)}
         {view.result && view.circle >= 3 && <ResultPublic result={view.result} players={players} />}
         <Card>
           <H>Круг {view.circle}{view.circle === 1 ? " · визитка" : view.circle === 2 ? " · «я не мафия»" : " · вопросы"}</H>
@@ -534,7 +549,14 @@ function MafiaPlayerInner({ gender, setGender }) {
           </Card>
         )}
         <Card style={{ borderColor: M.color, borderWidth: 2 }}>
-          <StepTitle n={view.voteOpen ? 2 : 1} icon={`role-${role || "civil"}`} text={M.q} active={!view.voteOpen || !!vote} />
+          <StepTitle n={view.voteOpen ? 2 : 1} icon={`role-${role || "civil"}`} text={view.mafia && !view.mafia.partnerCaught && view.mafia.shooter !== me.id ? "Кого предлагаешь?" : M.q} active={!view.voteOpen || !!vote} />
+          {view.mafia && !view.mafia.partnerCaught && (() => {
+            const mine = view.mafia.shooter === me.id, mateName = nameIn(players, view.mafia.partner), pp = view.mafia.partnerPick;
+            return <div style={{ fontSize: 15, marginBottom: 8, padding: "8px 10px", borderRadius: 10, background: "#fbeef0" }}>
+              {mine ? <>🔫 <b>Сейчас стреляешь ты.</b> {pp ? <>{mateName} предлагает: <b>{nameIn(players, pp)}</b>.</> : <>{mateName} ещё не предложил(а).</>} Твоё нажатие — выстрел: своя цель или предложенная.</>
+                : <>🤝 <b>Сейчас стреляет {mateName}.</b> Нажми, кого предлагаешь — {mateName} увидит и решит. {pp ? <>Сейчас у {mateName} выбрано: <b>{nameIn(players, pp)}</b>.</> : null}</>}
+            </div>;
+          })()}
           {role === "doctor" && <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Защищаешь по кругу: каждого по разу. Себя — когда захочешь, но не в первом действии. Вне очереди — того, кто попросил вслух, раз за круг. Никого два действия подряд. Погашенные карточки сейчас выбрать нельзя.</div>}
           <GameCards roster={players} players={others} allowed={view.secretTargets || []} picked={target} onPick={(id) => fire(vote, id)} mark={M.icon} locked={view.voteOpen && !vote} />
           {view.voteOpen && !vote && <div style={{ textAlign: "center", marginTop: 8, color: C.inkSoft }}>⬆ сначала голос города</div>}
@@ -574,6 +596,7 @@ function MafiaPlayerInner({ gender, setGender }) {
       {me.suspectedLast && <BigSign icon="mark-suspect" color={C.goldDeep} bg="#eef3ed" text="Тебя подозревают" />}
       {me.ghost && <BigSign icon="role-ghost" color={C.ghost} bg="#EEEEF2" text="Ты фантом: говоришь, но не отмечаешь" />}
       {view.result && (view.result.eliminated || []).some((e) => e.id === me.id) && elimCard}
+      {view.result && (view.result.caught || []).some((e) => e.id === me.id) && openMafCard}
       <ResultPublic result={view.result} players={players} />
       <Card style={{ color: C.inkSoft }}>Ждём ведущего: следующий круг.</Card>
     </Page>

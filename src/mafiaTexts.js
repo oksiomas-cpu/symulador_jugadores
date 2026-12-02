@@ -146,6 +146,17 @@ export const GHOST_PHRASES = [
   p("G7", "Tengo una pregunta para … : ¿por qué votas siempre contra … ?", "У меня вопрос к …: почему ты всегда голосуешь против …?", [], "tener · presente (tú)"),
   p("G8", "Escuchad a … . Tiene razón.", "Послушайте … Он(а) прав(а).", ["escuchad — послушайте · escuchar"], "imperativo (vosotros) · tener razón"),
 ];
+// Пойманная мафия (две мафии на 7, Оксана 02.12.2026): говорит открыто, как мафия — злится на всех,
+// призывает голосовать за кого-то; город нервничает, вторая мафия может прислушаться или нет.
+// ЧЕРНОВИК — на проверку Оксане до выкладки.
+export const OPEN_MAFIA_PHRASES = [
+  p("OM1", "Sí, soy de la mafia. Pero el juego no ha terminado.", "Да, я мафия. Но игра не закончилась.", ["terminar — закончиться"], "ser · Pretérito Perfecto Compuesto"),
+  p("OM2", "No me gusta nadie en esta mesa. Ninguno de vosotros es inocente.", "Мне никто за этим столом не нравится. Никто из вас не невиновен.", ["nadie — никто", "ninguno — ни один"], "gustar · ser"),
+  p("OM3", "La otra mafia está todavía entre vosotros, y no la vais a encontrar.", "Вторая мафия ещё среди вас, и вы её не найдёте.", ["todavía — ещё", "encontrar — найти"], "estar · ir a"),
+  p("OM4", "Votad por … : esa persona sabe demasiado.", "Голосуйте против …: этот человек слишком много знает.", ["demasiado — слишком"], "imperativo (vosotros) · saber"),
+  p("OM5", "¿Creéis a … ? Yo no. Pensadlo bien.", "Вы верите …? Я — нет. Хорошенько подумайте.", ["creer — верить", "pensadlo — подумайте об этом"], "creer · imperativo (vosotros)"),
+  p("OM6", "… dice la verdad. ¿O no? Ahora soy de la mafia sin máscara.", "… говорит правду. Или нет? Теперь я мафия без маски.", ["la máscara — маска"], "decir · ser"),
+];
 
 // 5.3 · Вскрытие роли — только в конце игры, только итогом (место на пульте — отдельная доработка).
 // Кому показывать: доктор A1+A4, детектив A2+A5, ciudadano A3, мафия A1–A3, все A6.
@@ -299,7 +310,7 @@ export const QUESTION_TOPICS = [
 // ---------- Раунд 6 · подсказки к ролям (экран «Ранжир») ----------
 export const ROLE_HINTS = {
   mafia: "Ты — мафия. Каждое действие тайно стреляешь в одного игрока. Говори как все: защищай себя, поддерживай, обвиняй. Можешь выдать себя за любую роль.",
-  doctor: "Ты — доктор. Каждое действие тайно защищаешь одного: себя — со второго действия; на 5 и 7 игроках одного и того же два раза подряд нельзя. Не открывай роль рано — мафия слушает.",
+  doctor: "Ты — доктор. Каждое действие тайно защищаешь одного, по кругу: каждого по разу; себя — когда захочешь, кроме первого действия; кто попросил вслух — вне очереди, раз за круг; одного и того же два действия подряд нельзя. Не открывай роль рано — мафия слушает.",
   detective: "Ты — детектив. Каждое действие тайно ставишь одно подозрение. Три подозрения на мафии — и город победил. Не открывай роль рано — ты следующая мишень.",
   civil: "Ты — мирный житель Города. Твоя сила — слово и голос. В тайном ходе отмечаешь, кого считаешь мафией: на счёт это не влияет, догадки откроются в конце.",
 };
@@ -322,7 +333,7 @@ function collectMafiaWords() {
       out.push({ k, ru: m[2].trim(), lemma: (m[3] || "").trim(), ctx: neutral(ph.es || ""), src: "mafia" });
     });
   };
-  [VISITKA, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, GHOST_PHRASES, REVEAL].forEach((arr) => arr.forEach(add));
+  [VISITKA, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, GHOST_PHRASES, OPEN_MAFIA_PHRASES, REVEAL].forEach((arr) => arr.forEach(add));
   Object.values(SPEECHES).forEach((byCircle) => Object.values(byCircle).forEach((arr) => (arr || []).forEach(add)));
   Object.values(ELIMINATION).forEach(add);
   QUESTION_TOPICS.forEach((t) => (t.questions || []).forEach(add));
