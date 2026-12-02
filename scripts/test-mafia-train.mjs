@@ -13,6 +13,8 @@ import * as M from "../api/_mafiaEngine.js";
 import * as TX from "../src/mafiaTexts.js";
 import * as BOT from "../src/mafiaBots.js";
 import * as DD from "../src/mafiaDeduce.js";
+import * as X from "../src/mafiaTrainExtra.js";
+const stripGaps = (t) => String(t).replace(/\[([^\]|:]+)[^\]]*\]/g, "$1");
 
 const fails = [];
 const bad = (m) => { if (fails.length < 20) fails.push(m); };
@@ -39,6 +41,8 @@ for (const role of ["civil", "doctor", "detective", "mafia"]) {
                 const accBefore = JSON.parse(JSON.stringify(T.accused || {}));
                 const s = BOT.botSpeech(T, sp); checkText(s.es, `речь ${g.roles[sp] || "визитка"}`);
                 T.feed.push({ who: sp, es: s.es, kind: "say", circle: g.circle });
+                // Карты на стол (02.12): реплики ботов без пропущенного рода; врёт о своей карте только мафия
+                X.botOpen(T, sp).forEach((x) => { checkText(x.es, "карты на стол"); T.feed.push({ who: x.who || sp, es: x.es, kind: "say", circle: g.circle }); });
                 if (/me acusa sin razón/.test(s.es)) {
                   const tp = g.players.find((p) => s.es.startsWith(`Creo que ${p.name} `));
                   if (!tp || !((accBefore[tp.id] || {})[sp] > 0)) bad(`«меня обвиняет» без обвинения: ${s.es}`);
@@ -52,6 +56,7 @@ for (const role of ["civil", "doctor", "detective", "mafia"]) {
                   if (q.to !== BOT.ME) { const a = BOT.botAnswer(T, q.to, q.qid, sp); T.feed.push({ who: q.to, es: a.es, kind: "answer", circle: g.circle }); checkText(a.es, `ответ ${q.qid}`); if (a.lie && g.roles[q.to] !== "mafia") bad(`честный бот соврал: ${q.qid}`); }
                 }
               } else if (g.circle >= 2) {
+                if (g.circle >= 3 && rng() < 0.3) { const op = pick(X.openPhrases(T), rng); checkText(op.es, "открыть карту"); X.sayOpen(T, op); }
                 if (g.circle >= 3 && rng() < 0.5) { const live = M.alive(g).filter((x) => x !== BOT.ME); if (live.length) BOT.playerAccuse(T, pick(live, rng)); }
                 const to = pick(BOT.askTargetsFor(T, BOT.ME), rng); T.answered.push(to);
                 const q = pick(pick(BOT.questionsFor(T, to), rng).questions, rng);
@@ -79,16 +84,34 @@ for (const role of ["civil", "doctor", "detective", "mafia"]) {
               const ask = {}, task = DD.confirmTask(g, BOT.ME, T.names, T.gen, ask, [], g.history.length, rng);
               if (task && task.kind === "name" && !Object.keys(task.valid).length) bad("упражнение «имя в пропуск» без верного ответа");
               if (task && task.kind === "why" && !task.options.includes(task.good)) bad("упражнение «почему» без верного ответа");
+              X.afterAction(T);
+              // Хроника ночи: 5–6 пропусков (иногда 4–7), у каждого верный ответ среди вариантов, без пропущенного рода
+              const cr = X.cronica(T), n = X.nGaps(cr);
+              if (n < 4 || n > 7) bad(`хроника: ${n} пропусков: ${cr}`);
+              X.parseGaps(cr).forEach((x) => { if (typeof x !== "string" && !x.opts.includes(x.ok)) bad(`хроника: нет ответа ${x.ok}`); });
+              checkText(stripGaps(cr), "хроника");
+              const adj = X.adjTask(T); checkText(stripGaps(adj.txt), "прилагательные");
+              // Рамка довода решается по картам: в каждом пропуске есть верный ответ
+              if (!g.end) { const k = X.frameKind(T), v = []; let guard2 = 0;
+                while (guard2++ < 12) { const sl = X.frameParts(T, k, v).filter((x) => typeof x !== "string"); if (v.length >= sl.length) break;
+                  const good = sl[v.length].opts.filter((o) => sl[v.length].ok(o) === true); if (!good.length) { bad(`рамка ${k}: нет верного ответа в слоте ${v.length}`); break; } v.push(good[0]); }
+                const full = (() => { let i = 0; return X.frameParts(T, k, v).map((x) => (typeof x === "string" ? x : v[i++])).join(""); })(); checkText(full, `рамка ${k}`); }
               BOT.afterResult(T);
             }
             M.nextCircle(g, rng); T.answered = [];
           } else if (g.stage === "action") {
-            const inputs = BOT.botActs(T);
+            const inputs = X.fixBotDoctor(T, BOT.botActs(T));
+            // Доктор по кругу (02.12): выбор доктора всегда из разрешённых правилом
+            const doc = Object.keys(g.roles).find((x) => g.roles[x] === "doctor");
+            const allowed = doc && M.alive(g).includes(doc) ? X.docTargets(T, doc) : [];
             if (!g.ghosts.includes(BOT.ME)) {
-              const vt = M.voteTargets(g, BOT.ME), st = M.secretTargets(g, BOT.ME);
+              const vt = M.voteTargets(g, BOT.ME), st = g.roles[BOT.ME] === "doctor" ? X.docTargets(T, BOT.ME) : M.secretTargets(g, BOT.ME);
               const c = M.checkAct(g, BOT.ME, { vote: M.voteOpen(g) ? pick(vt, rng) : null, target: pick(st, rng) });
               if (c.ok) inputs[`act:${g.actionNo}:${BOT.ME}`] = c.value; else bad(`ход игрока: ${c.error}`);
             }
+            const di = doc && inputs[`act:${g.actionNo}:${doc}`];
+            if (di && !allowed.includes(di.target)) bad(`доктор нарушил круг: ${di.target} не из ${allowed.join(",")}`);
+            if (di && di.target === doc && g.actionNo === 1) bad("доктор защитил себя в первом действии");
             const r = M.closeAction(g, inputs, true); if (!r.ok) bad(`closeAction: ${r.error}`);
           } else if (g.stage === "revote") {
             const inputs = BOT.botRevotes(T);
