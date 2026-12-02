@@ -156,12 +156,16 @@ export const REVEAL = [
   p("A4", "¡No es verdad! {El doctor|La doctora} soy yo.", "Это неправда! Доктор — это я.", [], "ser"),
   p("A5", "¡No es verdad! {El|La} detective soy yo.", "Это неправда! Детектив — это я.", [], "ser"),
   p("A6", "Uno de los dos miente. Y yo sé quién.", "Один из двоих врёт. И я знаю кто.", ["mentir — врать"], "presente"),
+  p("A7", "Doctor, protégeme esta noche, por favor: la mafia me va a disparar.", "Доктор, защити меня сегодня, пожалуйста: мафия будет в меня стрелять.", ["proteger — защищать", "disparar — стрелять"], "imperativo · ir a"),
+  p("A8", "¡Sé quién es la mafia! Es …: lo dicen las cartas.", "Я знаю, кто мафия! Это …: так говорят карты.", ["saber — знать"], "saber · ser"),
+  p("A9", "Creo que … tiene la carta del doctor.", "Думаю, у … карта доктора.", [], "creo que · tener"),
+  p("A10", "Creo que … tiene la carta del detective.", "Думаю, у … карта детектива.", [], "creo que · tener"),
 ];
 export const REVEAL_BY_ROLE = {
-  doctor: ["A1", "A4", "A6"],
-  detective: ["A2", "A5", "A6"],
-  civil: ["A3", "A6"],
-  mafia: ["A1", "A2", "A3", "A6"],
+  doctor: ["A1", "A4", "A6", "A7", "A8", "A10"],
+  detective: ["A2", "A5", "A6", "A7", "A8", "A9"],
+  civil: ["A3", "A6", "A7", "A8", "A9", "A10"],
+  mafia: ["A1", "A2", "A3", "A6", "A7", "A8", "A9", "A10"],
 };
 
 // ---------- Раунд 4 · вопросы по темам ----------
