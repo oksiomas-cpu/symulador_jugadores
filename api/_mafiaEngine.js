@@ -363,6 +363,10 @@ export function playerView(g, pid, inputs) {
       end: g.end, roles: g.roles, B: g.B, P: g.P, history: g.history.map((h) => histPublic(g, h)), result: g.result, talk: talkFor(g, inputs) };
   }
   const view = { ...base, result: g.result, talk: talkFor(g, inputs) };
+  // Открытые карты в живой игре (решение Оксаны 02.12): у всех на картах видны раны, защита доктора,
+  // спас (зачёркнутая рана + плюс), метки детектива D и города C, голоса последнего голосования квадратиками,
+  // выбывшие. Тайной остаются: кто стрелял, кто за кого голосовал, догадки мирных, роли.
+  if (Object.keys(g.roles || {}).length) view.table = publicTable(g);
   if (me) {
     const last = g.history[g.history.length - 1];
     view.me = {
@@ -407,6 +411,23 @@ export function playerView(g, pid, inputs) {
     }
   }
   return view;
+}
+
+export function publicTable(g) {
+  const marks = {}, votes = {};
+  g.players.forEach((p) => { marks[p.id] = []; });
+  (g.history || []).forEach((h) => {
+    g.players.forEach((p) => {
+      const id = p.id, m = marks[id];
+      if (h.shot === id) m.push(h.protect === id ? "saved" : "w");
+      else if (h.protect === id) m.push("p");
+      if (h.susp === id && h.protect !== id) m.push("d");
+      if (h.cityChoice === id && h.protect !== id) m.push("c");
+    });
+  });
+  const last = (g.history || [])[g.history.length - 1];
+  if (last && last.votes) Object.values(last.votes).forEach((t) => { if (t) votes[t] = (votes[t] || 0) + 1; });
+  return { marks, votes, lastN: last ? last.n : 0 };
 }
 
 function histPublic(g, h) {

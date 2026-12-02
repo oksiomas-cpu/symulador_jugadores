@@ -292,6 +292,14 @@ export function botAnswer(T, b, qid, asker) {
       if (maf) return say("si", 0, [nm(T, scapegoat(T, b))]);
       return ts.pid && ts.score >= THR ? say("si", 0, [nm(T, ts.pid)]) : say("no", 0);
     }
+    case "mar6": {
+      const shotAsker = T.g.history.some((x) => x.shot === asker);
+      return maf && shotAsker ? say("no", 0, [], true) : say("no", rng() < 0.5 ? 0 : 1);
+    }
+    case "vot6": {
+      if (f.lastVote === asker) return maf ? say("no", 0, [], true) : say("si", 0);
+      return say("no", 0);
+    }
     case "vot5": return say(rng() < 0.3 ? "si" : "no", 0);
     case "opi3": return maf || (T.sus[b][asker] || 0) < THR ? say("si", 0) : say("no", 0);
     case "opi4": {

@@ -9,6 +9,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { Art, Avatar, Marks, Seat, playerIdentity } from "./mafia-ui.jsx";
 import { RulesButton, GameWords, TapText, SayRow, SAY_HINT } from "./MafiaRules.jsx";
 import { topicsForCircle } from "./mafiaTexts.js";
+import { MarkIcon, MarksLegend } from "./MafiaTrainPlus.jsx";
 import { VISITKA, SPEECHES, GHOST_PHRASES, OPEN_MAFIA_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE } from "./mafiaTexts.js";
 
 const C = {
@@ -65,6 +66,29 @@ function List({ items, onPick, picked, label }) {
 }
 
 // Общая история разговора: раскрывается сверху (пожелание Оксаны 29.11).
+// Открытые карты (Оксана 02.12): в живой игре у всех на картах видны метки, как в игре в классе и в тренировке.
+// Тайна: кто стрелял, кто за кого голосовал, догадки мирных, роли.
+function LiveTable({ table, players, meId, speakerId }) {
+  if (!table) return null;
+  const n = players.length;
+  return <section className="mf-card" style={{ padding: "8px 8px 6px", marginBottom: 12 }}>
+    <div style={{ fontSize: 13, fontWeight: 700, color: C.inkSoft, marginBottom: 4 }}>Стол: метки у всех на картах</div>
+    <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(n, 7)}, minmax(0,1fr))`, gap: 4 }}>
+      {players.map((p, seat) => {
+        const mk = table.marks[p.id] || [], v = table.votes[p.id] || 0;
+        return <div key={p.id} style={{ textAlign: "center", minWidth: 0, borderRadius: 10, padding: "4px 1px", outline: speakerId === p.id ? `2px solid ${C.emerald}` : "none", opacity: p.ghost ? 0.55 : 1 }}>
+          <Avatar identity={playerIdentity(p, seat)} ghost={p.ghost} />
+          <div style={{ fontSize: 12, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}{p.id === meId ? " (ты)" : ""}</div>
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 2, minHeight: 20 }}>{mk.map((t, i) => <MarkIcon key={i} t={t} />)}</div>
+          {v > 0 && <div title="голоса последнего голосования" style={{ display: "flex", justifyContent: "center", gap: 2, marginTop: 3 }}>{Array.from({ length: v }, (_, i) => <i key={i} style={{ width: 10, height: 10, border: `2px solid ${C.inkSoft}`, borderRadius: 3, background: "#fff4d6" }} />)}</div>}
+          {p.ghost && <div style={{ fontSize: 11, color: C.inkSoft }}>{p.openMafia ? "мафия, поймана" : "выбыл(а)"}</div>}
+        </div>;
+      })}
+    </div>
+    <MarksLegend />
+  </section>;
+}
+
 function TalkLog({ talk, players, circle }) {
   if (!talk || !talk.length) return null;
   const nm = (id) => nameIn(players, id);
@@ -362,6 +386,7 @@ function MafiaPlayerInner({ gender, setGender }) {
     </div>
   );
   const headerWithRules = <>{header}<div style={{ display: "flex", justifyContent: "flex-end", margin: "-4px 0 8px" }}><RulesButton /></div>
+    {["circle", "action", "revote", "result"].includes(view.stage) && <LiveTable table={view.table} players={players} meId={me.id} speakerId={view.stage === "circle" ? speakerId : null} />}
     {role && ["circle", "action", "revote", "result"].includes(view.stage) && <LiveDed code={view.code} meId={me.id} role={role} size={view.size} players={players} mate={view.mafia && view.mafia.partner} />}
     {["circle", "action", "revote", "result"].includes(view.stage) && <TalkLog talk={view.talk} players={players} />}</>;
   const myPicked = (view.talk || []).filter((x) => x.who === me.id && x.circle === view.circle).map((x) => x.es);
