@@ -103,6 +103,15 @@ export function DeduceStep({ T, onNext }) {
 // ---------- упражнения ----------
 const optBtn = (state) => ({ fontSize: 19, minWidth: 92, minHeight: 46, borderRadius: 12, border: `1.5px solid ${state === "no" ? RED : state === "yes" ? DEEP : LINE}`, background: state === "yes" ? DEEP : "#fff", color: state === "yes" ? "#fff" : state === "no" ? RED : INK, fontWeight: 700, cursor: "pointer", padding: "6px 12px" });
 // Пропуск ser / estar / hay (mode "gap") или «найди ошибку» (mode "err") в реплике бота
+// Очки (Оксана 02.12): звезда за задание без ошибок; ошибка — звезда за это задание сразу пропадает на глазах.
+export function StarLine({ errs }) {
+  return <div style={{ fontSize: 14, fontWeight: 700, margin: "4px 0 8px", color: errs ? RED : DEEP }}>{errs ? "✖ Ошибка — звезда за это задание пропала" : "⭐ Без ошибок — +1 звезда"}</div>;
+}
+// Пропуск по желанию (Оксана 02.12): за пропущенное задание звезды нет.
+export function SkipBtn({ onSkip }) {
+  return <button className="mf-btn is-line" style={{ marginTop: 10 }} onClick={onSkip}>⏭ Пропустить (без звезды)</button>;
+}
+export const SKIPPED = 99;
 export function GapTask({ who, es, mode, onDone }) {
   const [gp] = useState(() => D.gapify(es));
   const [wrong] = useState(() => gp && gp.options[1 + Math.floor(Math.random() * (gp.options.length - 1))]);
@@ -112,6 +121,7 @@ export function GapTask({ who, es, mode, onDone }) {
   const words = (t) => t.split(/(\s+)/).map((w, i) => /\S/.test(w) ? <span key={i} onClick={() => { if (!found) { setErrs(errs + 1); setHint("Это слово верное. Ищи форму ser, estar или haber."); } }} style={{ cursor: found ? "default" : "pointer" }}>{w}</span> : w);
   return <section className="mf-card" style={{ borderColor: DEEP, borderWidth: 2 }}>
     <h2 className="mf-label">{mode === "err" ? "🔍 Найди ошибку" : "✏️ Ser, estar или hay?"}</h2>
+    <StarLine errs={errs} />
     <div style={{ fontSize: 14, color: SOFT, marginBottom: 6 }}>{mode === "err" ? `${who} оговорился: одна форма ser / estar / haber неверная. Нажми на неё и исправь.` : `Реплика ${who}: вставь нужную форму и проговори фразу вслух.`}</div>
     <div lang="es" style={{ fontSize: 21, lineHeight: 1.7 }}>
       {ok ? <TapText text={es} /> : <>{found && mode !== "err" ? <TapText text={gp.before} /> : words(gp.before)}
@@ -122,6 +132,7 @@ export function GapTask({ who, es, mode, onDone }) {
     {!ok && found && <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "10px 0" }}>{opts.map((o) => <button key={o} style={optBtn(bad === o ? "no" : "")} onClick={() => { if (o === gp.answer) { setOk(true); setHint(""); } else { setBad(o); setErrs(errs + 1); setHint(gp.rule); } }}>{o}</button>)}</div>}
     {hint && <div style={{ background: MINT, borderLeft: `4px solid ${DEEP}`, padding: "6px 10px", fontSize: 14, margin: "6px 0", borderRadius: "0 10px 10px 0" }}>{hint}</div>}
     {ok && <><div style={{ fontSize: 14, color: SOFT, margin: "6px 0" }}>🗣 Проговори фразу вслух.</div><button className="mf-btn" onClick={() => onDone(errs)}>Дальше ▶</button></>}
+    {!ok && <SkipBtn onSkip={() => onDone(SKIPPED)} />}
   </section>;
 }
 // Конструктор своей фразы: плашки + лишние формы; неверные — красным, верные — зелёным
@@ -139,6 +150,7 @@ export function Builder({ es, ru, onDone, onCancel }) {
   const tileSt = (c) => ({ fontSize: 19, fontWeight: 700, padding: "6px 12px", minHeight: 44, borderRadius: 12, border: `1.5px solid ${c === "no" ? RED : DEEP}`, background: c === "good" ? MINT : c === "no" ? "#fde8e6" : "#fff", color: c === "no" ? RED : INK, cursor: "pointer" });
   return <section className="mf-card" style={{ borderColor: DEEP, borderWidth: 2 }}>
     <h2 className="mf-label">🧩 Собери свою фразу</h2>
+    <StarLine errs={errs} />
     <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", minHeight: 56, padding: 8, border: `2px dashed ${LINE}`, borderRadius: 14, fontSize: 19 }}>
       {tl.pre && <b style={{ color: SOFT }}>{tl.pre}</b>}
       {placed.map((p, j) => <button key={p.i} disabled={ok} style={tileSt(mark ? (p.t === toks[j] ? "good" : "no") : "")} onClick={() => { setPlaced(placed.filter((x) => x.i !== p.i)); setMark(false); }}>{p.t}</button>)}
@@ -166,8 +178,8 @@ export function ConfirmTask({ task, T, onDone }) {
     <div style={{ display: "grid", gap: 6, marginTop: 10 }}>{task.options.map((o) => <div key={o} style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", border: `1.5px solid ${state[o] === "no" ? RED : done && o === task.good ? DEEP : LINE}`, borderRadius: 12, padding: "6px 6px 6px 12px", background: done && o === task.good ? MINT : "#fff" }}>
       <span lang="es"><TapText text={o} /></span><button disabled={done} style={{ ...optBtn(""), fontSize: 15, minWidth: 0 }} onClick={() => o === task.good ? finish("") : wrong(o, "Это не доказательство. Ищи правило игры.")}>Выбрать</button></div>)}</div></>;
   return <section className="mf-card" style={{ borderColor: DEEP, borderWidth: 2 }}>
-    <h2 className="mf-label">🧠 Что мы знаем</h2>{body}
+    <h2 className="mf-label">🧠 Что мы знаем</h2><StarLine errs={errs} />{body}
     {note && <div style={{ marginTop: 8, fontSize: 15 }}>{note}</div>}
-    {done && <button className="mf-btn" style={{ marginTop: 10 }} onClick={() => onDone(errs)}>Дальше →</button>}
+    {done ? <button className="mf-btn" style={{ marginTop: 10 }} onClick={() => onDone(errs)}>Дальше →</button> : <SkipBtn onSkip={() => onDone(SKIPPED)} />}
   </section>;
 }

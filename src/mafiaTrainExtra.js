@@ -253,3 +253,15 @@ export function loadTraining() {
 }
 export function restoreTraining(rec) { return { ...rec.T, rng: Math.random }; }
 export function clearTraining() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ничего */ } }
+
+// Очки тренировки (Оксана 02.12): итог всех партий на этом устройстве
+const SCORE_KEY = "mafia-train-score";
+export function readScore() {
+  try { const r = JSON.parse(localStorage.getItem(SCORE_KEY) || "null"); if (r && typeof r.points === "number") return r; } catch (e) { /* нет хранилища */ }
+  return { games: 0, wins: 0, points: 0 };
+}
+export function addScore(pts, won) {
+  const r = readScore(); r.games += 1; if (won) r.wins += 1; r.points += pts;
+  try { localStorage.setItem(SCORE_KEY, JSON.stringify(r)); } catch (e) { /* приватный режим */ }
+  return r;
+}
