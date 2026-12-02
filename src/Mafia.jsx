@@ -10,7 +10,7 @@ import { Art, Avatar, Marks, Seat, playerIdentity } from "./mafia-ui.jsx";
 import { RulesButton, GameWords, TapText, SayRow, SAY_HINT } from "./MafiaRules.jsx";
 import { topicsForCircle } from "./mafiaTexts.js";
 import { MarkIcon, MarksLegend } from "./MafiaTrainPlus.jsx";
-import { VISITKA, SPEECHES, GHOST_PHRASES, OPEN_MAFIA_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE } from "./mafiaTexts.js";
+import { VISITKA, SPEECHES, GHOST_PHRASES, OPEN_MAFIA_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE, SELF_DEFENSE } from "./mafiaTexts.js";
 
 const C = {
   cream: "#edf5ee", creamDeep: "#e0eee3", card: "#FFFFFF",
@@ -530,6 +530,7 @@ function MafiaPlayerInner({ gender, setGender }) {
                 ru: `Думаю, ${nameIn(players, moveTo).replace(/ 🤖$/, "")} ${move === "acc" ? "—" : "не"} мафия, потому что ${r.ru}`,
               }))} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />}
             </>}
+            {move === "me" && <List items={SELF_DEFENSE} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />}
             {move === "me" && <NamePick players={players} me={me} moveTo={moveTo} setMoveTo={setMoveTo} items={speech} />}
             {move === "me" && <List items={fillName(speech, players, moveTo)} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />}
             {move === "marks" && <>
