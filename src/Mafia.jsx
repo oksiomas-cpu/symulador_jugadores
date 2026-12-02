@@ -202,6 +202,22 @@ function BigSign({ icon, text, color, bg }) {
 
 const findQ = (qid) => { for (const t of QUESTION_TOPICS) for (const q of t.questions || []) if (q.id === qid) return { t, q }; return null; };
 const nameIn = (players, id) => (players.find((p) => p.id === id) || {}).name || "?";
+// «…» во фразе роли — место для имени игрока (Оксана 02.12: многоточия непонятны).
+// Фразы с одним «…» после выбора игрока получают его имя; «… protecciones / sospechas» — это число, его не трогаем.
+const NAME_GAP = (t) => { const es = typeof t === "string" ? t : t.es; return (es.match(/…/g) || []).length === 1 && !/… (protecciones|sospechas)/.test(es); };
+function fillName(items, players, id) {
+  if (!id) return items;
+  const n = nameIn(players, id).replace(/ 🤖$/, "");
+  const put = (x) => x.replace(/…\s*\./, n + ".").replace(/…/, n);
+  return items.map((t) => (NAME_GAP(t) ? (typeof t === "string" ? put(t) : { ...t, es: put(t.es), ru: put(t.ru || "") }) : t));
+}
+function NamePick({ players, me, moveTo, setMoveTo, items }) {
+  if (!items.some(NAME_GAP)) return null;
+  return <>
+    <div style={{ margin: "10px 0 4px", color: C.inkSoft, fontSize: 14 }}>«…» во фразе — это имя игрока. Выбери, про кого говоришь, — имя встанет во фразу.</div>
+    <GameStyle /><GameCards roster={players} players={players.filter((p) => p.id !== me.id && !p.ghost)} allowed={players.map((p) => p.id)} picked={moveTo} onPick={setMoveTo} />
+  </>;
+}
 
 function HistoryList({ history, players, roles }) {
   const nm = (id) => id ? nameIn(players, id) : "—";
@@ -514,14 +530,16 @@ function MafiaPlayerInner({ gender, setGender }) {
                 ru: `Думаю, ${nameIn(players, moveTo).replace(/ 🤖$/, "")} ${move === "acc" ? "—" : "не"} мафия, потому что ${r.ru}`,
               }))} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />}
             </>}
-            {move === "me" && <List items={speech} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />}
+            {move === "me" && <NamePick players={players} me={me} moveTo={moveTo} setMoveTo={setMoveTo} items={speech} />}
+            {move === "me" && <List items={fillName(speech, players, moveTo)} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />}
             {move === "marks" && <>
               <div style={{ color: C.inkSoft, fontSize: 14, marginTop: 8 }}>Можно сказать, можно промолчать; правду или ложь — решаешь ты.</div>
               <List items={ABOUT_MARKS} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
             </>}
             {move === "open" && <>
               <div style={{ color: C.inkSoft, fontSize: 14, marginTop: 8 }}>С третьего круга любой может открыть свою карту. Мафия может соврать — пульт роль не подтверждает. Кто попросил защиты вслух, того доктор может защитить вне очереди (раз за круг).</div>
-              <List items={REVEAL.filter((r) => (REVEAL_BY_ROLE[role] || []).includes(r.id))} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
+              <NamePick players={players} me={me} moveTo={moveTo} setMoveTo={setMoveTo} items={REVEAL.filter((r) => (REVEAL_BY_ROLE[role] || []).includes(r.id))} />
+              <List items={fillName(REVEAL.filter((r) => (REVEAL_BY_ROLE[role] || []).includes(r.id)), players, moveTo)} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
             </>}
           </Card>
         ) : (
