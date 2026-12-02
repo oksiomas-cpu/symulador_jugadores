@@ -10,7 +10,7 @@ import { Art, Avatar, Marks, Seat, playerIdentity } from "./mafia-ui.jsx";
 import { RulesButton, GameWords, TapText, SayRow, SAY_HINT } from "./MafiaRules.jsx";
 import { topicsForCircle } from "./mafiaTexts.js";
 import { MarkIcon, MarksLegend } from "./MafiaTrainPlus.jsx";
-import { VISITKA, SPEECHES, GHOST_PHRASES, OPEN_MAFIA_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE } from "./mafiaTexts.js";
+import { VISITKA, SPEECHES, GHOST_PHRASES, OPEN_MAFIA_PHRASES, QUESTION_TOPICS, ROLE_HINTS, GHOST_HINT, MARKS_HINT, MOVES, REASONS_SUPPORT, REASONS_ACCUSE, ABOUT_MARKS, ELIMINATION, REVEAL, REVEAL_BY_ROLE, SELF_DEFENSE } from "./mafiaTexts.js";
 
 const C = {
   cream: "#edf5ee", creamDeep: "#e0eee3", card: "#FFFFFF",
@@ -202,6 +202,22 @@ function BigSign({ icon, text, color, bg }) {
 
 const findQ = (qid) => { for (const t of QUESTION_TOPICS) for (const q of t.questions || []) if (q.id === qid) return { t, q }; return null; };
 const nameIn = (players, id) => (players.find((p) => p.id === id) || {}).name || "?";
+// «…» во фразе роли — место для имени игрока (Оксана 02.12: многоточия непонятны).
+// Фразы с одним «…» после выбора игрока получают его имя; «… protecciones / sospechas» — это число, его не трогаем.
+const NAME_GAP = (t) => { const es = typeof t === "string" ? t : t.es; return (es.match(/…/g) || []).length === 1 && !/… (protecciones|sospechas)/.test(es); };
+function fillName(items, players, id) {
+  if (!id) return items;
+  const n = nameIn(players, id).replace(/ 🤖$/, "");
+  const put = (x) => x.replace(/…\s*\./, n + ".").replace(/…/, n);
+  return items.map((t) => (NAME_GAP(t) ? (typeof t === "string" ? put(t) : { ...t, es: put(t.es), ru: put(t.ru || "") }) : t));
+}
+function NamePick({ players, me, moveTo, setMoveTo, items }) {
+  if (!items.some(NAME_GAP)) return null;
+  return <>
+    <div style={{ margin: "10px 0 4px", color: C.inkSoft, fontSize: 14 }}>«…» во фразе — это имя игрока. Выбери, про кого говоришь, — имя встанет во фразу.</div>
+    <GameStyle /><GameCards roster={players} players={players.filter((p) => p.id !== me.id && !p.ghost)} allowed={players.map((p) => p.id)} picked={moveTo} onPick={setMoveTo} />
+  </>;
+}
 
 function HistoryList({ history, players, roles }) {
   const nm = (id) => id ? nameIn(players, id) : "—";
@@ -287,6 +303,9 @@ function MafiaPlayerInner({ gender, setGender }) {
   const [showRole, setShowRole] = useState(false);
   const [topic, setTopic] = useState(null);
   const [askTo, setAskTo] = useState(null);
+  // выступление с круга 3: открыт один раздел (как в тренировке), к нему выбранный игрок
+  const [move, setMove] = useState(null);
+  const [moveTo, setMoveTo] = useState(null);
   const stamp = useRef("");
 
   // переход из обычного входа «живой игры»: код и имя пришли в ссылке — входим сами
@@ -338,7 +357,7 @@ function MafiaPlayerInner({ gender, setGender }) {
     if (s !== stamp.current) {
       stamp.current = s;
       setVote(view.myAct ? view.myAct.vote : null); setTarget(view.myAct ? view.myAct.target : null);
-      setAskTo(null); setTopic(null);
+      setAskTo(null); setTopic(null); setMove(null); setMoveTo(null);
     }
   }, [view && view.stage, view && view.actionNo, view && view.circle, view && view.speakerIdx]);
 
@@ -496,19 +515,33 @@ function MafiaPlayerInner({ gender, setGender }) {
         })}
         {view.circle >= 3 && !me.ghost ? (
           <Card><H>{title}</H>
-            <div style={{ color: C.inkSoft, fontSize: 14 }}>Защити себя, поддержи другого или обвини — одно или вместе.</div>
-            <Sub>Три хода</Sub><List items={MOVES} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
-            <Sub>Причины для поддержки (после porque …)</Sub><List items={REASONS_SUPPORT} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
-            <Sub>Причины для обвинения (после porque …)</Sub><List items={REASONS_ACCUSE} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
-            <Sub>О своих метках — можно сказать, можно промолчать</Sub><List items={ABOUT_MARKS} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
-            <Sub>Твои фразы</Sub>
-            <div style={{ color: C.inkSoft, fontSize: 14 }}>{myTurn ? SAY_HINT + " Можно своими словами — тогда просто говори." : "Это подсказка: прочитай и скажи вслух — можно своими словами."}</div>
-            <List items={speech} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
-            <details style={{ marginTop: 14 }}>
-              <summary style={{ fontWeight: 700, color: C.goldDeep, cursor: "pointer" }}>🃏 Карты на стол — открыть карту, попросить защиты</summary>
-              <div style={{ color: C.inkSoft, fontSize: 14, marginTop: 6 }}>С третьего круга любой может открыть свою карту. Мафия может соврать — пульт роль не подтверждает. Кто попросил защиты вслух, того доктор может защитить вне очереди (раз за круг).</div>
-              <List items={REVEAL.filter((r) => (REVEAL_BY_ROLE[role] || []).includes(r.id))} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
-            </details>
+            {/* Компактно, как в тренировке (Оксана 02.12): открыл раздел, посмотрел, сказал, закрыл. Открыт один раздел. */}
+            <div style={{ color: C.inkSoft, fontSize: 14, marginBottom: 6 }}>{myTurn ? "Выбери, что скажешь. " + SAY_HINT + " Можно своими словами — тогда просто говори." : "Подсказка: открой раздел и подготовь, что скажешь."}</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {[["acc", "👉 Обвиняю"], ["sup", "🤝 Поддерживаю"], ["me", "🛡 О себе"], ["marks", "🏷 Мои метки"], ["open", "🃏 Карты на стол"]].map(([k, label]) => (
+                <button key={k} onClick={() => { setMove(move === k ? null : k); setMoveTo(null); }} style={{ ...chip, fontSize: 15, padding: "7px 12px", fontWeight: move === k ? 700 : 400, background: move === k ? C.goldSoft : "#fff", borderColor: move === k ? C.goldDeep : C.line }}>{label}</button>
+              ))}
+            </div>
+            {(move === "acc" || move === "sup") && <>
+              <div style={{ margin: "10px 0 4px", color: C.inkSoft, fontSize: 14 }}>{move === "acc" ? "Кого обвиняешь?" : "Кого поддерживаешь?"}</div>
+              <GameStyle /><GameCards roster={players} players={players.filter((p) => p.id !== me.id && !p.ghost)} allowed={players.map((p) => p.id)} picked={moveTo} onPick={setMoveTo} />
+              {moveTo && <List items={(move === "acc" ? REASONS_ACCUSE : REASONS_SUPPORT).filter((r) => !r.es.includes("…")).map((r) => ({
+                es: `Creo que ${nameIn(players, moveTo).replace(/ 🤖$/, "")} ${move === "acc" ? "es" : "no es"} de la mafia, porque ${r.es}`,
+                ru: `Думаю, ${nameIn(players, moveTo).replace(/ 🤖$/, "")} ${move === "acc" ? "—" : "не"} мафия, потому что ${r.ru}`,
+              }))} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />}
+            </>}
+            {move === "me" && <List items={SELF_DEFENSE} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />}
+            {move === "me" && <NamePick players={players} me={me} moveTo={moveTo} setMoveTo={setMoveTo} items={speech} />}
+            {move === "me" && <List items={fillName(speech, players, moveTo)} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />}
+            {move === "marks" && <>
+              <div style={{ color: C.inkSoft, fontSize: 14, marginTop: 8 }}>Можно сказать, можно промолчать; правду или ложь — решаешь ты.</div>
+              <List items={ABOUT_MARKS} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
+            </>}
+            {move === "open" && <>
+              <div style={{ color: C.inkSoft, fontSize: 14, marginTop: 8 }}>С третьего круга любой может открыть свою карту. Мафия может соврать — пульт роль не подтверждает. Кто попросил защиты вслух, того доктор может защитить вне очереди (раз за круг).</div>
+              <NamePick players={players} me={me} moveTo={moveTo} setMoveTo={setMoveTo} items={REVEAL.filter((r) => (REVEAL_BY_ROLE[role] || []).includes(r.id))} />
+              <List items={fillName(REVEAL.filter((r) => (REVEAL_BY_ROLE[role] || []).includes(r.id)), players, moveTo)} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
+            </>}
           </Card>
         ) : (
           <Card><H>{title}</H>

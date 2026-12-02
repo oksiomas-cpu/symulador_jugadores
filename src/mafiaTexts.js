@@ -36,6 +36,15 @@ export const MOVES = [
   p("H3", "Creo que … es de la mafia, porque …", "Обвиняю: думаю, … — мафия, потому что …", [], "creo que · ser"),
 ];
 
+// «Защищаю себя» с готовой причиной (утверждено Оксаной 02.12): вместо обрывка «Yo no soy de la mafia, porque …»
+export const SELF_DEFENSE = [
+  p("S1", "Yo no soy de la mafia, porque la mafia me ha disparado.", "Я не мафия: мафия в меня стреляла.", ["disparar — стрелять"], "ser · Pretérito Perfecto Compuesto"),
+  p("S2", "Yo no soy de la mafia, porque respondo a todas las preguntas.", "Я не мафия: я отвечаю на все вопросы.", ["responder — отвечать", "todas — все · todo"], "ser · presente (yo)"),
+  p("S3", "Yo no soy de la mafia, porque digo lo mismo desde el principio.", "Я не мафия: я с самого начала говорю одно и то же.", ["lo mismo — то же самое", "desde el principio — с самого начала"], "ser · decir"),
+  p("S4", "Yo no soy de la mafia, porque no acuso a nadie sin razón.", "Я не мафия: я никого не обвиняю без причины.", ["acusar — обвинять", "nadie — никто", "sin razón — без причины"], "ser · presente (yo)"),
+  p("S5", "Yo no soy de la mafia, porque el doctor me ha protegido.", "Я не мафия: меня защитил доктор.", ["proteger — защищать (protegido — защитил)"], "ser · Pretérito Perfecto Compuesto"),
+];
+
 // Банк причин (после porque …)
 export const REASONS_SUPPORT = [
   p("R1", "responde rápido.", "быстро отвечает.", ["responder — отвечать", "rápido — быстро"]),
