@@ -24,7 +24,7 @@ const checkText = (t, where) => { if (!t || /[{}|]/.test(t)) bad(`${where}: «${
 
 console.log("\n🎯 Мафия · тренировка с ботами · автопроверка\n");
 for (const role of ["civil", "doctor", "detective", "mafia"]) {
-  for (const size of [3, 5, 7]) {
+  for (const size of [3, 4, 5, 6, 7]) {
     if (role === "civil" && size === 3) continue; // при 3 игроках мирных нет — в тренировке не выбирается
     let city = 0, games = 0;
     for (let seed = 1; seed <= 300; seed++) {
