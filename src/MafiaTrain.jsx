@@ -24,6 +24,24 @@ const ROLE = {
   mafia: { name: "Мафия", icon: "role-mafia", act: "В кого стреляешь?" },
 };
 const ME = BOT.ME;
+// Чистая игра (решение Оксаны 02.12): переключатель для всех игроков — на старте и в шапке тренировки.
+// Включён: нет упражнений (конструктор фраз, хроника ночи, выводы, ser/estar, задания между выступлениями, «Мой довод»),
+// фразы сразу идут в историю, остаются вопросы и ответы. Выбор запоминается на устройстве.
+const NOEX_KEY = "mf_noex";
+function readNoEx() {
+  try { return !!localStorage.getItem(NOEX_KEY); } catch (e) { return false; }
+}
+let NOEX = readNoEx();
+function setNoEx(v) { NOEX = !!v; try { if (v) localStorage.setItem(NOEX_KEY, "1"); else localStorage.removeItem(NOEX_KEY); } catch (e) { /* ничего */ } }
+function ModeSwitch({ onChange, compact }) {
+  const opt = (on, label) => <button className={"mf-choice mf-small" + (NOEX === on ? " is-on" : "")} aria-pressed={NOEX === on}
+    style={{ fontWeight: NOEX === on ? 800 : 500, background: NOEX === on ? "#2f6f5e" : undefined, color: NOEX === on ? "#fff" : undefined }}
+    onClick={() => { if (NOEX !== on) { setNoEx(on); onChange && onChange(on); } }}>{label}</button>;
+  return <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+    {!compact && <span style={{ fontWeight: 700 }}>Режим:</span>}
+    {opt(false, "📚 С упражнениями")}{opt(true, "🎭 Чистая игра")}
+  </div>;
+}
 const TRAIN_PORTRAITS = [
   { portrait: "bun", tone: "rose" },    // Ana
   { portrait: "crop", tone: "blue" },   // Luis
@@ -62,6 +80,8 @@ export function MafiaTrain() {
         <Card><H>Сколько игроков за столом</H>{[3, 4, 5, 6, 7].map((n) => <Chip key={n} on={s.size === n} disabled={n === 3 && s.role === "civil"} onClick={() => setSetup({ ...s, size: n })}>{n}</Chip>)}
           {s.role === "civil" && <div style={{ fontSize: 13, color: C.inkSoft, marginTop: 4 }}>При 3 игроках мирных нет: только мафия, доктор и детектив.</div>}
           {s.size === 7 && <div style={{ fontSize: 13, color: C.inkSoft, marginTop: 4 }}>На 7 игроков — две мафии: знают друг друга, стреляют по очереди, один выстрел на двоих.</div>}</Card>
+        <Card><H>Как тренируемся</H><ModeSwitch compact onChange={rerender} />
+          <div style={{ fontSize: 13, color: C.inkSoft, marginTop: 6 }}>{NOEX ? "Чистая игра: без упражнений, только вопросы и ответы. Звёзд за задания нет." : "С упражнениями: фразы из плашек, хроника ночи, выводы, ser / estar. За каждое задание без ошибок — звезда."}</div></Card>
         <Card><H>Как ты говоришь о себе</H><Chip on={s.gender === "m"} onClick={() => setSetup({ ...s, gender: "m" })}>Я — он</Chip><Chip on={s.gender === "f"} onClick={() => setSetup({ ...s, gender: "f" })}>Я — она</Chip></Card>
         <Btn disabled={!s.gender || !s.name.trim()} onClick={() => { try { localStorage.setItem("mafia_gender_v1", JSON.stringify(s.gender)); } catch (e) { /* ничего */ } ref.current = BOT.newTraining({ ...s, name: s.name.trim() }); setUi({}); rerender(); }}>Начать тренировку</Btn>
         {(() => { const rec = X.loadTraining(); return rec ? <Card style={{ borderColor: C.emerald, borderWidth: 2 }}><H>⏸ Тренировка на паузе</H>
@@ -100,6 +120,16 @@ export function MafiaTrain() {
   );
   const stage = g.stage === "end" ? "Финал" : g.stage === "roles" ? "Ранжир" :
     g.stage === "revote" ? "Переголосование" : g.stage === "action" ? `Действие ${g.actionNo}` : `Круг ${g.circle}`;
+  // Переключение посреди партии: незаконченное упражнение не теряем — фраза уходит в историю, игра идёт дальше
+  const switchMode = (on) => {
+    if (on) {
+      if (g.stage === "result" && T.post) { T.post = null; BOT.afterResult(T); M.nextCircle(g, T.rng); T.answered = []; setUi({}); rerender(); return; }
+      if (T.turn && T.turn.ex && T.turn.pending) { T.turn.pending.forEach((x) => T.feed.push(x)); T.turn.pending = null; }
+      if (ui.build && !ui.said) { T.buildCb(); setUi({ ...ui, build: null, said: true }); rerender(); return; }
+      if (ui.move === "frame") { setUi({ ...ui, move: null }); rerender(); return; }
+    }
+    rerender();
+  };
   const header = (
     <>
       <header className="mf-header">
@@ -109,6 +139,7 @@ export function MafiaTrain() {
         <button className="mf-choice mf-small" onClick={restart}>Заново</button>
       </header>
       <div style={{ display: "flex", justifyContent: "flex-end", margin: "-4px 0 8px" }}><RulesButton tab="train" /></div>
+      {g.stage !== "end" && <div style={{ marginBottom: 8 }}><ModeSwitch onChange={switchMode} /></div>}
       {myRole && <div className="mf-personal">
         <Art name={ROLE[myRole].icon} size={33} /><strong>Ты — {ROLE[myRole].name}</strong>
         {iAmGhost ? <><Art name="role-ghost" size={26} /> Фантом</> : <Marks wounds={g.B[ME]} suspicions={g.P[ME]} />}
@@ -233,7 +264,7 @@ export function MafiaTrain() {
             {(r.caught || []).map((e) => <div key={"c" + e.id} style={{ fontWeight: 700 }}><Art name="role-mafia" /> Поймана мафия: <b>{nm(e.id)}</b>! Вторая мафия ещё за столом.</div>)}
           </div>
         </Card>
-        <Btn onClick={() => { T.post = "cronica"; rerender(); }}>🌙 Хроника ночи →</Btn>
+        <Btn onClick={() => { if (NOEX) { T.post = null; BOT.afterResult(T); M.nextCircle(g, T.rng); T.answered = []; setUi({}); rerender(); } else { T.post = "cronica"; rerender(); } }}>{NOEX ? `Круг ${g.circle + 1} →` : "🌙 Хроника ночи →"}</Btn>
       </Page>
     );
   }
@@ -305,7 +336,7 @@ export function MafiaTrain() {
 
   // ser / estar с прилагательными, раз за круг (с круга 2), перед действием
   T.adjDone = T.adjDone || {};
-  if (circleOver && g.circle >= 2 && !T.adjDone[g.circle]) {
+  if (circleOver && g.circle >= 2 && !T.adjDone[g.circle] && !NOEX) {
     T.adj = T.adj && T.adjC === g.circle ? T.adj : X.adjTask(T); T.adjC = g.circle;
     return <Page>{header}<MultiGap key={"adj" + g.circle} title="✏️ Ser или estar? Меняется смысл" sub="Одно и то же слово, другой смысл. Прочитай всю фразу, потом выбирай." text={T.adj.txt} rule={T.adj.rule} onDone={(e) => { if (!e) T.stars = (T.stars || 0) + 1; T.adjDone[g.circle] = 1; rerender(); }} /></Page>;
   }
@@ -335,7 +366,7 @@ export function MafiaTrain() {
       }
       // Упражнение круга (Оксана 01.12): одна реплика бота за круг — пропуск ser / estar / hay или «найди ошибку», виды чередуются
       T.exDone = T.exDone || {};
-      const exItem = g.circle >= 2 && !T.exDone[g.circle] && items.find((x) => DD.gapify(x.es));
+      const exItem = !NOEX && g.circle >= 2 && !T.exDone[g.circle] && items.find((x) => DD.gapify(x.es));
       if (exItem) { T.exDone[g.circle] = 1; T.turn.ex = { who: nm(exItem.who), es: exItem.es, mode: g.circle % 2 ? "err" : "gap" }; T.turn.pending = items; }
       else items.forEach((x) => T.feed.push(x));
     }
@@ -366,7 +397,7 @@ export function MafiaTrain() {
   const live = M.alive(g).filter((x) => x !== ME);
   const said = ui.said;
   // Своя фраза собирается из плашек (Оксана 01.12): выбрал смысл → конструктор → фраза в историю
-  const sayB = (es0, ru, side) => { const es = g.circle === 1 ? es0.replace("…", nm(ME)).replace(/ ([.,])/g, "$1") : es0; T.buildCb = () => { push(ME, es, ru); if (side) side(); }; setUi({ ...ui, build: { es, ru } }); };
+  const sayB = (es0, ru, side) => { const es = g.circle === 1 ? es0.replace("…", nm(ME)).replace(/ ([.,])/g, "$1") : es0; if (NOEX) { push(ME, es, ru); if (side) side(); setUi({ ...ui, said: true }); return; } T.buildCb = () => { push(ME, es, ru); if (side) side(); }; setUi({ ...ui, build: { es, ru } }); };
   // Мой довод (с круга 3): рамка растёт от круга к кругу
   if (ui.move === "frame" && !said && !ui.build) {
     T.frameK = T.frameK || {};
@@ -396,7 +427,7 @@ export function MafiaTrain() {
       <Chip on={mv === "sup"} onClick={() => setUi({ ...ui, move: "sup", tgt: null })}>Поддерживаю</Chip>
       <Chip on={mv === "me"} onClick={() => setUi({ ...ui, move: "me", tgt: null })}>О себе</Chip>
       <Chip on={mv === "open"} onClick={() => setUi({ ...ui, move: "open", tgt: null })}>🃏 Карты на стол</Chip>
-      <Chip on={mv === "frame"} onClick={() => setUi({ ...ui, move: "frame", tgt: null })}>🗣 Мой довод</Chip>
+      {!NOEX && <Chip on={mv === "frame"} onClick={() => setUi({ ...ui, move: "frame", tgt: null })}>🗣 Мой довод</Chip>}
       {mv === "open" && X.openPhrases(T).map((p) => <Phrase key={p.id} es={p.es} ru={p.ru} onClick={() => sayB(p.es, p.ru, () => X.sayOpen(T, p))} />)}
       {mv === "acc" && tg && (() => { const p = X.knowPhrase(T, tg); return <Phrase key="know" es={p.es} ru={p.ru} onClick={() => sayB(p.es, p.ru, () => BOT.playerAccuse(T, tg))} />; })()}
       {mv === "sup" && tg && ["doctor", "detective"].filter((r) => r !== myRole).map((r) => { const p = X.guessPhrase(T, tg, r); return <Phrase key={"g" + r} es={p.es} ru={p.ru} onClick={() => sayB(p.es, p.ru)} />; })}
