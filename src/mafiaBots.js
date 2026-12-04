@@ -6,7 +6,7 @@
 // Голосуют не наугад: против того, кто ведёт себя подозрительно.
 // Движок — общий: api/_mafiaEngine.js. Проверка: scripts/test-mafia-train.mjs.
 // ============================================================
-import * as M from "../api/_mafiaEngine.js";
+import * as M from "./mafiaTrainEngine.js";
 import { OPEN_MAFIA_PHRASES, SPEECHES, REASONS_SUPPORT, REASONS_ACCUSE, QUESTION_TOPICS, ABOUT_MARKS, topicsForCircle } from "./mafiaTexts.js";
 
 export const BOTS = [

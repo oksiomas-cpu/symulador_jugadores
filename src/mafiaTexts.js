@@ -66,7 +66,7 @@ export const REASONS_ACCUSE = [
 // О своих метках (можно сказать, можно промолчать; правда или ложь)
 export const ABOUT_MARKS = [
   p("K1", "Me han disparado, pero el doctor me ha salvado.", "В меня стреляли, но доктор меня спас.", ["disparar — стрелять", "salvar — спасти"], "Pretérito Perfecto Compuesto"),
-  p("K2", "Tengo una herida. Con dos marcas más, salgo del juego.", "У меня рана. Ещё две метки — и я выбываю.", ["herida — рана", "marca — метка", "salir — выходить", "juego — игра"], "tener · presente (yo)"),
+  p("K2", "Tengo un disparo. Con dos más, salgo del juego.", "У меня один выстрел. Ещё два — и я выбываю.", ["disparo — выстрел", "salir — выходить", "juego — игра"], "tener · presente (yo)"),
   p("K3", "Tengo una sospecha, pero no soy de la mafia.", "На мне подозрение, но я не мафия.", ["sospecha — подозрение"], "tener · ser"),
   p("K4", "No tengo ninguna marca. Estoy {tranquilo|tranquila}.", "У меня нет ни одной метки. Я спокоен.", ["ninguna — ни одной · ninguno"], "tener · estar"),
 ];
@@ -171,7 +171,7 @@ export const OPEN_MAFIA_PHRASES = [
 // Кому показывать: доктор A1+A4, детектив A2+A5, ciudadano A3, мафия A1–A3, все A6.
 export const REVEAL = [
   p("A1", "Quiero abrir mi rol: soy {el doctor|la doctora}. He dado … protecciones. No digo a quién.", "Хочу открыть свою роль: я доктор. Я дал(а) … защит. Кому — не скажу.", ["abrir — открыть", "he dado — я дал · dar"], "querer + инф. · Pretérito Perfecto Compuesto"),
-  p("A2", "Quiero abrir mi rol: soy {el|la} detective. He puesto … sospechas. No digo a quién.", "Хочу открыть свою роль: я детектив. Я поставил(а) … подозрений. Кому — не скажу.", ["he puesto — я поставил · poner"], "querer + инф. · Pretérito Perfecto Compuesto"),
+  p("A2", "Quiero abrir mi rol: soy {el|la} detective. He disparado … veces. No digo a quién.", "Хочу открыть свою роль: я детектив. Я стрелял(а) … раз. В кого — не скажу.", ["he disparado — я выстрелил(а) · disparar", "vez — раз"], "querer + инф. · Pretérito Perfecto Compuesto"),
   p("A3", "Quiero abrir mi rol: soy {ciudadano|ciudadana}. Solo tengo mi voto.", "Хочу открыть свою роль: я мирный. У меня только мой голос.", [], "querer + инф. · ser"),
   p("A4", "¡No es verdad! {El doctor|La doctora} soy yo.", "Это неправда! Доктор — это я.", [], "ser"),
   p("A5", "¡No es verdad! {El|La} detective soy yo.", "Это неправда! Детектив — это я.", [], "ser"),
@@ -180,12 +180,19 @@ export const REVEAL = [
   p("A8", "¡Sé quién es la mafia! Es …: lo dicen las cartas.", "Я знаю, кто мафия! Это …: так говорят карты.", ["saber — знать"], "saber · ser"),
   p("A9", "Creo que … tiene la carta del doctor.", "Думаю, у … карта доктора.", [], "creo que · tener"),
   p("A10", "Creo que … tiene la carta del detective.", "Думаю, у … карта детектива.", [], "creo que · tener"),
+  // Оксана 04.12: от кого метка, не видно — мафия может выдать себя за любую роль; честные роли говорят то же правдой
+  p("A11", "Soy {el doctor|la doctora}. Por favor, no me disparéis.", "Я доктор. Пожалуйста, не стреляйте в меня.", ["disparéis — (не) стреляйте · disparar"], "ser · imperativo negativo (vosotros)"),
+  p("A12", "Detective, cálmate: no soy de la mafia.", "Детектив, успокойся: я не мафия.", ["cálmate — успокойся · calmarse"], "imperativo · ser"),
+  p("A13", "Detective, deja de dispararme.", "Детектив, перестань в меня стрелять.", ["deja de — перестань · dejar de", "dispararme — стрелять в меня · disparar"], "imperativo · dejar de + инф."),
+  p("A14", "Doctor, cúrame, por favor: soy {el|la} detective.", "Доктор, вылечи меня, пожалуйста: я детектив.", ["cúrame — вылечи меня · curar"], "imperativo · ser"),
+  p("A15", "Soy {ciudadano|ciudadana}. No soy de la mafia.", "Я мирный житель. Я не мафия.", [], "ser"),
 ];
 export const REVEAL_BY_ROLE = {
-  doctor: ["A1", "A4", "A6", "A7", "A8", "A10"],
-  detective: ["A2", "A5", "A6", "A7", "A8", "A9"],
-  civil: ["A3", "A6", "A7", "A8", "A9", "A10"],
-  mafia: ["A1", "A2", "A3", "A6", "A7", "A8", "A9", "A10"],
+  doctor: ["A1", "A4", "A6", "A7", "A8", "A10", "A11", "A12", "A13"],
+  detective: ["A2", "A5", "A6", "A7", "A8", "A9", "A14"],
+  civil: ["A3", "A6", "A7", "A8", "A9", "A10", "A12", "A13", "A15"],
+  // мафия — любая роль (Оксана 04.12: полный карт-бланш)
+  mafia: ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12", "A13", "A14", "A15"],
 };
 
 // ---------- Раунд 4 · вопросы по темам ----------
@@ -328,11 +335,11 @@ export const QUESTION_TOPICS = [
 export const ROLE_HINTS = {
   mafia: "Ты — мафия. Каждое действие тайно стреляешь в одного игрока. Говори как все: защищай себя, поддерживай, обвиняй. Можешь выдать себя за любую роль.",
   doctor: "Ты — доктор. Каждое действие тайно защищаешь одного, по кругу: каждого по разу; себя — когда захочешь, кроме первого действия; кто попросил вслух — вне очереди, раз за круг; одного и того же два действия подряд нельзя. Не открывай роль рано — мафия слушает.",
-  detective: "Ты — детектив. Каждое действие тайно ставишь одно подозрение. Три подозрения на мафии — и город победил. Не открывай роль рано — ты следующая мишень.",
+  detective: "Ты — детектив. Каждое действие тайно стреляешь в одного игрока — твой выстрел равен выстрелу мафии. Три выстрела — игрок выбывает; если это мафия — город победил. Не открывай роль рано — ты следующая мишень.",
   civil: "Ты — мирный житель Города. Твоя сила — слово и голос. В тайном ходе отмечаешь, кого считаешь мафией: на счёт это не влияет, догадки откроются в конце.",
 };
 export const GHOST_HINT = "Тебя выбили, но ты в игре: говори, спрашивай, обвиняй, помогай городу словом. Голоса и тайного хода у тебя больше нет.";
-export const MARKS_HINT = "Свои метки видишь только ты. Рассказать о них или нет — и правду или нет — решаешь сам.";
+export const MARKS_HINT = "От кого выстрел — мафии или детектива, — не знает никто, даже ты. Три выстрела — выбыл; три подозрения города — один выстрел. Рассказывать о своих метках или нет — и правду или нет — решаешь сам.";
 
 // ---------- Слова Мафии для «Mi diccionario» (решение Оксаны 30.11) ----------
 // Русский перевод на пульте остаётся, а слова уходят в общий словарь, чтобы их тренировать в играх словаря.

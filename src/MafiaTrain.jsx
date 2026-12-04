@@ -7,7 +7,7 @@
 import React, { useRef, useState } from "react";
 import { Art, Avatar, Marks, Seat } from "./mafia-ui.jsx";
 import { RulesButton, TapText, GameWords, SayRow, SAY_HINT } from "./MafiaRules.jsx";
-import * as M from "../api/_mafiaEngine.js";
+import * as M from "./mafiaTrainEngine.js";
 import * as BOT from "./mafiaBots.js";
 import { MarkStrip, DedCard, DeduceStep, ConfirmTask, GapTask, Builder } from "./MafiaTrainPlus.jsx";
 import * as DD from "./mafiaDeduce.js";

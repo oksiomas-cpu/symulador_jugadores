@@ -87,25 +87,25 @@ console.log("\n🎭 Мафия · автопроверка\n");
   eq(M.playerView(g, c, inputs).me.shotLast, false, "у спасённого нет знака выстрела");
   for (const pid of [maf, doc, c2]) eq(M.playerView(g, pid, inputs).me.savedLast, false, `«доктор спас» не видит ${g.roles[pid]}`);
 }
-{ // выстрел + подозрение + голос на одном мирном → выбит
+{ // Оксана 04.12: выстрел мафии + выстрел детектива + третий выстрел → мирный выбит
   const { g, rng } = setup(5, 4);
   const maf = who(g, "mafia"), det = who(g, "detective"), doc = who(g, "doctor"), [c, c2] = civils(g);
-  act(g, { [doc]: { target: c2 } }, rng); // действие 1, без голосования
-  const votes = {}; M.alive(g).forEach((p) => { votes[p] = { vote: p === c ? c2 : c }; });
-  votes[maf].target = c; votes[det].target = c; votes[doc].target = maf;
+  act(g, { [maf]: { target: c }, [det]: { target: c }, [doc]: { target: c2 } }, rng); // действие 1, без голосования
+  eq(g.B[c], 2, "выстрел детектива равен выстрелу мафии");
+  if (g.ghosts.includes(c)) bad("два выстрела — ещё не выбыл");
+  const votes = {}; M.alive(g).forEach((p) => { votes[p] = { vote: p === c ? c2 : c2 }; });
+  votes[c2] = { vote: c };
+  votes[maf].target = c; votes[det].target = c2; votes[doc].target = maf;
   act(g, votes, rng);
-  if (!g.ghosts.includes(c)) bad("мирный с B1+P2 должен выбыть");
+  if (!g.ghosts.includes(c)) bad("мирный с тремя выстрелами должен выбыть");
   const last = g.history[g.history.length - 1];
   eq(last.eliminated, [c], "объявлен выбывший");
 }
 { // убит детектив → дальше подозрений детектива нет
   const { g, rng } = setup(5, 5);
   const maf = who(g, "mafia"), det = who(g, "detective"), doc = who(g, "doctor"), c = civils(g)[0];
+  g.B[det] = 2;
   act(g, { [maf]: { target: det }, [doc]: { target: c } }, rng);
-  const v = {}; M.alive(g).forEach((p) => { v[p] = { vote: p === det ? c : det }; }); v[maf].target = det; v[doc].target = maf; v[det].target = c;
-  act(g, v, rng);
-  const v2 = {}; M.alive(g).forEach((p) => { v2[p] = { vote: p === det ? c : det }; }); v2[maf].target = det; v2[doc].target = maf;
-  if (!g.ghosts.includes(det)) act(g, v2, rng);
   if (!g.ghosts.includes(det)) bad("детектив должен быть выбит");
   if (g.stage !== "end") {
     const before = JSON.stringify(g.P);
@@ -120,16 +120,16 @@ console.log("\n🎭 Мафия · автопроверка\n");
 { // убит доктор → защиты нет
   const { g, rng } = setup(5, 6);
   const maf = who(g, "mafia"), doc = who(g, "doctor"), det = who(g, "detective");
-  g.B[doc] = 1; g.P[doc] = 1;
+  g.B[doc] = 2;
   act(g, { [maf]: { target: doc }, [doc]: { target: det } }, rng);
-  if (!g.ghosts.includes(doc)) bad("доктор с B2+P1 выбыт");
+  if (!g.ghosts.includes(doc)) bad("доктор с тремя выстрелами выбыт");
   if (g.stage !== "end") {
     const t = M.alive(g).find((p) => p !== maf);
     const v = {}; M.alive(g).forEach((p) => { v[p] = { vote: M.voteTargets(g, p).find((x) => x !== t) || M.voteTargets(g, p)[0] }; });
     v[maf].target = t;
     const b = g.B[t];
     act(g, v, rng);
-    if (g.B[t] !== b + 1) bad("после смерти доктора выстрел проходит");
+    if (g.B[t] < b + 1) bad("после смерти доктора выстрел проходит");
   }
 }
 { // голосование без большинства (все по одному голосу) → метки нет
@@ -139,11 +139,11 @@ console.log("\n🎭 Мафия · автопроверка\n");
   live.forEach((p, i) => { v[p] = { vote: live[(i + 1) % live.length] }; });
   const doc = who(g, "doctor"), maf = who(g, "mafia"), det = who(g, "detective");
   v[maf].target = det; v[doc].target = det; v[det].target = maf;
-  const p0 = { ...g.P };
+  const b0 = { ...g.B };
   act(g, v, rng);
   const last = g.history[g.history.length - 1];
   if (last.cityChoice !== null) bad("при 1-1-1-1-1 метки города нет");
-  if (g.P[maf] !== p0[maf] + 1) bad("подозрение детектива засчитано");
+  if (g.B[maf] !== b0[maf] + 1) bad("выстрел детектива засчитан");
 }
 { // ничья 2-2 → переголосование
   const { g, rng } = setup(5, 8);
@@ -239,7 +239,7 @@ for (const n of [3, 4, 5, 6, 7]) { // победа мафии по числу в
 { // поймана одна мафия: выбывает открыто, игра идёт; поймана вторая — город
   const { g, rng } = setup(7, 32);
   const [m1, m2] = M.mafiaIds(g);
-  g.P[m1] = 2;
+  g.B[m1] = 2;
   act(g, { [who(g, "detective")]: { target: m1 } }, rng);
   if (!g.ghosts.includes(m1)) bad("пойманная мафия выбывает");
   if (g.stage === "end") bad("одна пойманная мафия — игра идёт");
@@ -251,7 +251,7 @@ for (const n of [3, 4, 5, 6, 7]) { // победа мафии по числу в
   M.startAction(g);
   eq(M.mafiaShooter(g), m2, "после поимки стреляет оставшаяся");
   g.stage = "circle"; g.actionNo -= 1;
-  g.P[m2] = 2;
+  g.B[m2] = 2;
   const v = {}; M.alive(g).forEach((p) => { v[p] = { vote: p === m2 ? M.voteTargets(g, p)[0] : m2 }; });
   v[who(g, "detective")] = { ...v[who(g, "detective")], target: m2 };
   act(g, v, rng);
@@ -261,12 +261,11 @@ for (const n of [3, 5]) { // одновременно: поймана и нуж�
   const { g, rng } = setup(n, 20 + n);
   const maf = who(g, "mafia"), det = who(g, "detective"), doc = who(g, "doctor");
   const victim = n === 3 ? doc : civils(g)[0];
-  if (n === 5) { const other = civils(g)[1]; g.ghosts.push(other); g.B[other] = 1; g.P[other] = 2; }
-  g.P[maf] = 2; g.B[victim] = 0; g.P[victim] = 2;
-  act(g, {}, rng); // действие 1 (без голоса) — меток не даём: все цели безопасны
-  // восстановим нужное состояние после действия 1
-  g.P[maf] = 2; g.B[victim] = 0; g.P[victim] = 2;
-  Object.keys(g.B).forEach((p) => { if (p !== victim && !g.ghosts.includes(p)) { g.B[p] = 0; if (p !== maf) g.P[p] = 0; } });
+  if (n === 5) { const other = civils(g)[1]; g.ghosts.push(other); g.B[other] = 3; g.P[other] = 0; }
+  act(g, {}, rng); // действие 1 (без голоса)
+  // нужное состояние после действия 1: у мафии и у жертвы по два выстрела
+  Object.keys(g.B).forEach((p) => { if (!g.ghosts.includes(p)) { g.B[p] = 0; g.P[p] = 0; } });
+  g.B[maf] = 2; g.B[victim] = 2;
   g.lastProtect = null;
   const v = {}; M.alive(g).forEach((p) => { v[p] = { vote: p === maf ? M.voteTargets(g, p).find((x) => x !== victim) : maf }; });
   v[maf].target = victim; v[det].target = maf === det ? victim : maf;
@@ -339,10 +338,11 @@ for (const n of [3, 4, 5, 6, 7]) {
     // при победе мафии выбито ровно нужное или больше; при победе города P(мафия) ≥ 3
     const mafs = M.mafiaIds(g);
     if (mafs.length !== M.MAFIA_COUNT[n]) bad("не то число мафий");
-    if (g.end.winner === "city" && mafs.some((m) => g.P[m] < 3)) bad("победа города без поимки всех мафий");
+    if (g.end.winner === "city" && mafs.some((m) => g.B[m] < 3)) bad("победа города без поимки всех мафий");
     if (g.end.winner === "mafia" && M.outCivil(g) < M.MAFIA_NEEDS[n]) bad("победа мафии без нужного числа выбывших");
     if (mafs.length === 1 && g.ghosts.includes(mafs[0])) bad("единственная мафия не выбывает");
-    g.ghosts.forEach((p) => { if (g.roles[p] === "mafia" ? g.P[p] < 3 : !(g.B[p] >= 1 && g.B[p] + g.P[p] >= 3)) bad("выбыл без условия"); });
+    g.ghosts.forEach((p) => { if (g.B[p] < 3) bad("выбыл без трёх выстрелов"); });
+    Object.keys(g.P).forEach((p) => { if (g.P[p] >= 3) bad("три подозрения города не превратились в выстрел"); });
     g.history.forEach((h) => { if (!h.shot) bad("действие без выстрела"); });
     stats[n].games++; stats[n][g.end.winner]++;
     stats[n].maxCircle = Math.max(stats[n].maxCircle, g.circle); stats[n].sumCircle += g.circle;

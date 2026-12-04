@@ -11,14 +11,23 @@ const INK = "#14221d", SOFT = "#4a6558", DEEP = "#206348", RED = "#d8342c", LINE
 const ROLE_COL = { mafia: ["🔫", "Мафия"], doctor: ["🩺", "Доктор"], detective: ["🕵️", "Детектив"], civil: ["🏠", "Мирный"] };
 
 const dot = (bg, extra = {}) => ({ display: "inline-grid", placeItems: "center", width: 20, height: 20, borderRadius: "50%", background: bg, color: "#fff", font: "800 12px system-ui, sans-serif", ...extra });
+const HIT = "#6b4a3a"; // общая метка живой игры: выстрел мафии и подозрение детектива выглядят одинаково
+const tachado = <i style={{ position: "absolute", left: -3, right: -3, top: 9, height: 3, background: INK, transform: "rotate(-40deg)" }} />;
 export function MarkIcon({ t }) {
+  // Живая игра (Оксана 04.12): по метке не видно, кто её поставил — мафия или детектив
+  if (t === "h") return <i title="выстрел: мафии или детектива — не видно" style={dot(HIT)} />;
+  if (t === "hs") return <span title="выстрел, но доктор защитил" style={{ display: "inline-flex", gap: 2 }}><i style={{ ...dot(HIT), position: "relative", opacity: 0.75 }}>{tachado}</i><i style={dot(DEEP, { fontSize: 16 })}>+</i></span>;
   if (t === "w") return <i title="рана: выстрел мафии" style={dot(RED)} />;
   if (t === "p") return <i title="доктор защитил" style={dot(DEEP, { fontSize: 16 })}>+</i>;
   if (t === "saved") return <span title="выстрел мафии, но доктор спас" style={{ display: "inline-flex", gap: 2 }}><i style={{ ...dot(RED), position: "relative", opacity: 0.75 }}><i style={{ position: "absolute", left: -3, right: -3, top: 9, height: 3, background: INK, transform: "rotate(-40deg)" }} /></i><i style={dot(DEEP, { fontSize: 16 })}>+</i></span>;
   if (t === "d") return <i title="метка детектива" style={dot(INK)}>D</i>;
   return <i title="метка города" style={dot(INK, { borderRadius: 4 })}>C</i>;
 }
-export function MarksLegend() {
+export function MarksLegend({ live }) {
+  if (live) return <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: 13, color: SOFT, margin: "6px 0 2px" }}>
+    <span><MarkIcon t="h" /> выстрел (мафии или детектива — не видно)</span><span><MarkIcon t="p" /> доктор защитил</span><span><MarkIcon t="hs" /> выстрел, но доктор защитил</span>
+    <span><MarkIcon t="c" /> подозрение города (три = один выстрел)</span><span><i style={{ display: "inline-block", width: 11, height: 11, border: `2px solid ${SOFT}`, borderRadius: 3, background: GOLD }} /> голос</span>
+  </div>;
   return <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: 13, color: SOFT, margin: "6px 0 2px" }}>
     <span><MarkIcon t="w" /> рана</span><span><MarkIcon t="p" /> доктор защитил</span><span><MarkIcon t="saved" /> выстрел, но доктор спас</span>
     <span><MarkIcon t="d" /> метка детектива</span><span><MarkIcon t="c" /> метка города</span><span><i style={{ display: "inline-block", width: 11, height: 11, border: `2px solid ${SOFT}`, borderRadius: 3, background: GOLD }} /> голос</span>

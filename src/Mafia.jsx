@@ -27,7 +27,7 @@ const ROLE = {
   civil: { name: "Мирный", color: C.inkSoft },
 };
 const NEEDS = { 3: 1, 4: 2, 5: 2, 6: 3, 7: 4 };
-const SECRET_Q = { mafia: "в кого стреляешь?", doctor: "кого защищаешь?", detective: "кого подозреваешь?", civil: "кто, по-твоему, мафия?" };
+const SECRET_Q = { mafia: "в кого стреляешь?", doctor: "кого защищаешь?", detective: "в кого стреляешь?", civil: "кто, по-твоему, мафия?" };
 
 async function api(payload) {
   try {
@@ -68,6 +68,7 @@ function List({ items, onPick, picked, label }) {
 // Общая история разговора: раскрывается сверху (пожелание Оксаны 29.11).
 // Открытые карты (Оксана 02.12): в живой игре у всех на картах видны метки, как в игре в классе и в тренировке.
 // Тайна: кто стрелял, кто за кого голосовал, догадки мирных, роли.
+// Оксана 04.12: выстрел мафии и подозрение детектива на столе — одна общая метка, от кого — не видно.
 function LiveTable({ table, players, meId, speakerId }) {
   if (!table) return null;
   const n = players.length;
@@ -85,7 +86,7 @@ function LiveTable({ table, players, meId, speakerId }) {
         </div>;
       })}
     </div>
-    <MarksLegend />
+    <MarksLegend live />
   </section>;
 }
 
@@ -146,7 +147,7 @@ const Sub = ({ children }) => <div style={{ marginTop: 14, marginBottom: 2, font
 const ACT_MARK = {
   mafia: { icon: "🎯", color: C.raspberry, q: "В кого стреляешь?" },
   doctor: { icon: "🛡", color: C.emerald, q: "Кого защищаешь?" },
-  detective: { icon: "🔍", color: C.goldDeep, q: "Кого подозреваешь?" },
+  detective: { icon: "🔍", color: C.goldDeep, q: "В кого стреляешь?" },
   civil: { icon: "❓", color: C.inkSoft, q: "Кто, по-твоему, мафия?" },
 };
 function GameStyle() {
@@ -650,8 +651,8 @@ function MafiaPlayerInner({ gender, setGender }) {
     <Page>{headerWithRules}{counters}
       {me.shotLast && <BigSign icon="mark-wound" color={C.raspberry} bg="#e9f2ea" text="В тебя выстрелили" />}
       {me.savedLast && <BigSign icon="mark-saved" color={C.emerald} bg="#E6F4EE" text="В тебя стреляли — доктор спас" />}
-      {me.suspSavedLast && <BigSign icon="mark-saved" color={C.emerald} bg="#E6F4EE" text="Тебя подозревали — доктор спас" />}
-      {me.suspectedLast && <BigSign icon="mark-suspect" color={C.goldDeep} bg="#eef3ed" text="Тебя подозревают" />}
+      {me.suspSavedLast && <BigSign icon="mark-saved" color={C.emerald} bg="#E6F4EE" text="Тебя подозревал город — доктор спас" />}
+      {me.suspectedLast && <BigSign icon="mark-suspect" color={C.goldDeep} bg="#eef3ed" text="Тебя подозревает город" />}
       {me.ghost && <BigSign icon="role-ghost" color={C.ghost} bg="#EEEEF2" text="Ты фантом: говоришь, но не отмечаешь" />}
       {view.result && (view.result.eliminated || []).some((e) => e.id === me.id) && elimCard}
       {view.result && (view.result.caught || []).some((e) => e.id === me.id) && openMafCard}
