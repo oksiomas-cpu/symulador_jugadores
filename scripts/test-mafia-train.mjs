@@ -9,7 +9,7 @@
    - у города есть реальный шанс поймать мафию вместе с ботами.
    Запуск: npm run test:mafia-train (входит в сборку).
    ============================================================ */
-import * as M from "../api/_mafiaEngine.js";
+import * as M from "../src/mafiaTrainEngine.js";
 import * as TX from "../src/mafiaTexts.js";
 import * as BOT from "../src/mafiaBots.js";
 import * as DD from "../src/mafiaDeduce.js";
