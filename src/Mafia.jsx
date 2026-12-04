@@ -651,6 +651,7 @@ function MafiaPlayerInner({ gender, setGender }) {
     <Page>{headerWithRules}{counters}
       {me.shotLast && <BigSign icon="mark-wound" color={C.raspberry} bg="#e9f2ea" text="В тебя выстрелили" />}
       {me.savedLast && <BigSign icon="mark-saved" color={C.emerald} bg="#E6F4EE" text="В тебя стреляли — доктор спас" />}
+      {me.healedPastLast && <BigSign icon="mark-saved" color={C.emerald} bg="#E6F4EE" text="Доктор снял с тебя один выстрел" />}
       {me.suspSavedLast && <BigSign icon="mark-saved" color={C.emerald} bg="#E6F4EE" text="Тебя подозревал город — доктор спас" />}
       {me.suspectedLast && <BigSign icon="mark-suspect" color={C.goldDeep} bg="#eef3ed" text="Тебя подозревает город" />}
       {me.ghost && <BigSign icon="role-ghost" color={C.ghost} bg="#EEEEF2" text="Ты фантом: говоришь, но не отмечаешь" />}
