@@ -11,7 +11,7 @@
 //  6. Пауза: тренировка сохраняется в начале каждого круга и продолжается в другой день.
 // Логика без интерфейса (проверка: scripts/test-mafia-train.mjs); интерфейс — src/MafiaTrainExtra.jsx.
 // ============================================================
-import * as M from "../api/_mafiaEngine.js";
+import * as M from "./mafiaTrainEngine.js";
 
 const ME = "me";
 const pick = (a, rng) => a[Math.floor(rng() * a.length)];
