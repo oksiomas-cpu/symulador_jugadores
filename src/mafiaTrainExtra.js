@@ -2,7 +2,7 @@
 // «Мафия» · ТРЕНИРОВКА: то, что перенесено из детской игры Taller «Mafia en clase» (Оксана 01–02.12.2026).
 // Только тренировка с ботами (?mafia=train), живая игра клуба не меняется.
 //  1. Доктор защищает по кругу: каждого по разу; себя — в любой момент круга, кроме самого первого действия;
-//     по просьбе вслух — вне очереди раз за круг, не два действия подряд.
+//     себя не подряд; без просьбы никого подряд; по просьбе — вне очереди и даже подряд, раз за круг (Оксана 05.12).
 //  2. Карты на стол (с третьего круга): открыть карту (мафия может соврать), «Sé quién es la mafia»,
 //     «Creo que… es el doctor», «Doctor, protégeme».
 //  3. Crónica de la noche: после действия рассказ о том, что было на картах, с пропусками ser / estar / hay.
@@ -18,14 +18,15 @@ const pick = (a, rng) => a[Math.floor(rng() * a.length)];
 
 // ---------- 1. доктор по кругу ----------
 export function docTargets(T, pid) {
-  const g = T.g, live = M.alive(g), eng = M.secretTargets(g, pid), cyc = T.cycle || [];
-  let c = live.filter((x) => !cyc.includes(x) && !(x === pid && g.actionNo <= 1));
-  if (!T.joker) {
-    const req = (T.req || []).filter((q) => q.c >= g.circle - 1 && live.includes(q.who) && q.who !== g.lastProtect).map((q) => q.who);
-    req.forEach((x) => { if (!c.includes(x) && !(x === pid && g.actionNo <= 1)) c.push(x); });
-  }
-  c = c.filter((x) => eng.includes(x));
-  return c.length ? c : eng;
+  // Оксана 05.12: без просьбы — по кругу и не подряд; по просьбе (не себе) — вне очереди и даже подряд, раз за круг
+  const g = T.g, live = M.alive(g), cyc = (T.cycle || []).filter((x) => live.includes(x));
+  const base = live.filter((x) => !(x === pid && g.actionNo <= 1));
+  const req = (T.req || []).filter((q) => q.c >= g.circle - 1 && live.includes(q.who) && q.who !== pid).map((q) => q.who);
+  const byReq = (x) => req.includes(x) && (!cyc.includes(x) || !T.joker);
+  const c = base.filter((x) => (!cyc.includes(x) && x !== g.lastProtect) || byReq(x));
+  if (c.length) return c;
+  const nb = base.filter((x) => x !== g.lastProtect);
+  return nb.length ? nb : base;
 }
 // после действия: отметить защищённого; круг замкнулся — начать новый
 export function afterAction(T) {

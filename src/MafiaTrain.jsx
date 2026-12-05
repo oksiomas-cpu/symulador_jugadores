@@ -304,7 +304,7 @@ export function MafiaTrain() {
     };
     if (iAmGhost) return <Page>{header}<Card><H>Действие {g.actionNo}</H>Ты фантом: голоса и тайного хода нет. Остальные нажимают.</Card><Btn onClick={done}>👻 Я фантом — дальше</Btn></Page>;
     const vt = M.voteTargets(g, ME), st = myRole === "doctor" ? X.docTargets(T, ME) : M.secretTargets(g, ME);
-    const docNote = myRole === "doctor" ? <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Защищаешь по кругу: каждого по разу. Себя — когда захочешь, но не в первом действии. Кто попросил вслух — можно вне очереди, раз за круг.{(T.cycle || []).length ? <> Уже защищены в этом круге: <b>{T.cycle.map(nm).join(", ")}</b>.</> : null}{(T.req || []).length ? <> Просят защиты: <b>{[...new Set(T.req.map((q) => nm(q.who)))].join(", ")}</b>.</> : null}</div> : null;
+    const docNote = myRole === "doctor" ? <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Защищаешь по кругу: каждого по разу, порядок выбираешь сам. Себя — когда захочешь, но не в первом действии и не два действия подряд. Без просьбы никого два действия подряд. Кто попросил защиты — того можно вне очереди и даже второй раз подряд, раз за круг.{(T.cycle || []).length ? <> Уже защищены в этом круге: <b>{T.cycle.map(nm).join(", ")}</b>.</> : null}{(T.req || []).length ? <> Просят защиты: <b>{[...new Set(T.req.map((q) => nm(q.who)))].join(", ")}</b>.</> : null}</div> : null;
     const ok = (!vo || ui.vote) && ui.target;
     // две мафии: напарник предлагает, решает тот, чья очередь
     const mateLive = myMate && !g.ghosts.includes(myMate);
