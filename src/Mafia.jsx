@@ -616,7 +616,7 @@ function MafiaPlayerInner({ gender, setGender }) {
                 : <>🤝 <b>Сейчас стреляет {mateName}.</b> Нажми, кого предлагаешь — {mateName} увидит и решит. {pp ? <>Сейчас у {mateName} выбрано: <b>{nameIn(players, pp)}</b>.</> : null}</>}
             </div>;
           })()}
-          {role === "doctor" && <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Защищаешь по кругу: каждого по разу. Себя — когда захочешь, но не в первом действии. Вне очереди — того, кто попросил вслух, раз за круг. Никого два действия подряд. Погашенные карточки сейчас выбрать нельзя.</div>}
+          {role === "doctor" && <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Защищаешь по кругу: каждого по разу. Себя — когда захочешь, но не в первом действии. Вне очереди — того, кто попросил вслух, раз за круг. Никого два действия подряд. Погашенные карточки сейчас выбрать нельзя.{(view.protectReq || []).length ? <div style={{ marginTop: 6, padding: "6px 10px", borderRadius: 10, background: "#e8f4ec", color: C.ink, fontSize: 15 }}>🙋 Просят защиты: <b>{view.protectReq.map((x) => nameIn(players, x)).join(", ")}</b> — их можно защитить вне очереди (раз за круг).</div> : null}</div>}
           <GameCards roster={players} players={others} allowed={view.secretTargets || []} picked={target} onPick={(id) => fire(vote, id)} mark={M.icon} locked={view.voteOpen && !vote} />
           {view.voteOpen && !vote && <div style={{ textAlign: "center", marginTop: 8, color: C.inkSoft }}>⬆ сначала голос города</div>}
         </Card>
