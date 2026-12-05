@@ -539,7 +539,7 @@ function MafiaPlayerInner({ gender, setGender }) {
               <List items={ABOUT_MARKS} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
             </>}
             {move === "open" && <>
-              <div style={{ color: C.inkSoft, fontSize: 14, marginTop: 8 }}>С третьего круга любой может открыть свою карту. Мафия может соврать — пульт роль не подтверждает. Кто попросил защиты вслух, того доктор может защитить вне очереди (раз за круг).</div>
+              <div style={{ color: C.inkSoft, fontSize: 14, marginTop: 8 }}>С третьего круга любой может открыть свою карту. Мафия может соврать — пульт роль не подтверждает. Кто попросил защиты, того доктор может защитить вне очереди (раз за круг).</div>
               <NamePick players={players} me={me} moveTo={moveTo} setMoveTo={setMoveTo} items={REVEAL.filter((r) => (REVEAL_BY_ROLE[role] || []).includes(r.id))} />
               <List items={fillName(REVEAL.filter((r) => (REVEAL_BY_ROLE[role] || []).includes(r.id)), players, moveTo)} onPick={myTurn ? (es, ru) => say("speech", es, ru) : undefined} picked={myPicked} />
             </>}
@@ -616,7 +616,7 @@ function MafiaPlayerInner({ gender, setGender }) {
                 : <>🤝 <b>Сейчас стреляет {mateName}.</b> Нажми, кого предлагаешь — {mateName} увидит и решит. {pp ? <>Сейчас у {mateName} выбрано: <b>{nameIn(players, pp)}</b>.</> : null}</>}
             </div>;
           })()}
-          {role === "doctor" && <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Защищаешь по кругу: каждого по разу. Себя — когда захочешь, но не в первом действии. Вне очереди — того, кто попросил вслух, раз за круг. Никого два действия подряд. Погашенные карточки сейчас выбрать нельзя.{(view.protectReq || []).length ? <div style={{ marginTop: 6, padding: "6px 10px", borderRadius: 10, background: "#e8f4ec", color: C.ink, fontSize: 15 }}>🙋 Просят защиты: <b>{view.protectReq.map((x) => nameIn(players, x)).join(", ")}</b> — их можно защитить вне очереди (раз за круг).</div> : null}</div>}
+          {role === "doctor" && <div style={{ fontSize: 14, color: C.inkSoft, marginBottom: 6 }}>Защищаешь по кругу: каждого по разу, порядок выбираешь сам. Себя — когда захочешь, но не в первом действии и не два действия подряд. Без просьбы никого два действия подряд. Кто попросил защиты — того можно вне очереди и даже второй раз подряд, раз за круг. Погашенные карточки сейчас выбрать нельзя.{(view.protectReq || []).length ? <div style={{ marginTop: 6, padding: "6px 10px", borderRadius: 10, background: "#e8f4ec", color: C.ink, fontSize: 15 }}>🙋 Просят защиты: <b>{view.protectReq.map((x) => nameIn(players, x)).join(", ")}</b> — их можно защитить вне очереди (раз за круг).</div> : null}</div>}
           <GameCards roster={players} players={others} allowed={view.secretTargets || []} picked={target} onPick={(id) => fire(vote, id)} mark={M.icon} locked={view.voteOpen && !vote} />
           {view.voteOpen && !vote && <div style={{ textAlign: "center", marginTop: 8, color: C.inkSoft }}>⬆ сначала голос города</div>}
         </Card>
