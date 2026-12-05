@@ -2272,7 +2272,12 @@ function RumbosLessonList({ onOpen }) {
 // ============================================================
 const KURS_MODULES = [
   { id: "m1", number: "1", title: "Ser, estar, hay", subtitle: "Кто я, где я и что вокруг", src: "/kurs/m1/index.html", storageKey: "kv_r1_ser_estar_v1", gate: "verbos1" },
-  { id: "m2", number: "2", title: "Mis verbos: -ar, -er, -ir", subtitle: "Что я делаю: форма «я» у любого глагола", gate: "verbosAll", soon: true },
+  // Модуль 2 (Оксана 05.12.2026): внутри окна ступени («уровень в уровне»); окно открывает выбор ступени. Только клуб.
+  { id: "m2", number: "2", title: "Mis verbos: -ar, -er, -ir", subtitle: "Что я делаю: форма «я» у любого глагола", gate: "verbosAll",
+    levels: [
+      { id: "m2n1", msg: "m2", number: "2", title: "Mis verbos · Nivel 1", subtitle: "A0–A1 · первые глаголы о себе: для детей и для тех, кто начинает", src: "/kurs/m2/nivel1.html", storageKey: "kv_m2_prototipo_v1" },
+      { id: "m2n2", msg: "m2", number: "2", title: "Mis verbos · Nivel 2", subtitle: "A1–A2 · основная ступень: -ar, -er, -ir, неправильные глаголы, вопрос и ответ", src: "/kurs/m2/nivel2.html", storageKey: "kv_m2_nivel2_v2" },
+    ] },
 ];
 const COURSE_API = "/api/course";
 // Вне Telegram (проверка Оксаны в браузере) личность берётся из ?tgId=…, как у Пропуска.
@@ -2325,7 +2330,7 @@ function KursModuleFrame({ mod, tgId, onClose }) {
   useEffect(() => {
     function onModuleClose(event) {
       if (event.origin !== window.location.origin || event.source !== moduleFrame.current?.contentWindow) return;
-      if (event.data?.kurs === mod.id && event.data.action === "close") onClose();
+      if (event.data?.kurs === (mod.msg || mod.id) && event.data.action === "close") onClose();
     }
     window.addEventListener("message", onModuleClose);
     return () => window.removeEventListener("message", onModuleClose);
@@ -2342,7 +2347,7 @@ function KursModuleFrame({ mod, tgId, onClose }) {
     const onMsg = (e) => {
       if (e.origin !== window.location.origin) return;
       const m = e.data;
-      if (!m || m.kurs !== mod.id || !m.state) return;
+      if (!m || m.kurs !== (mod.msg || mod.id) || !m.state) return;
       pending.current = m.state;
       clearTimeout(timer.current);
       timer.current = setTimeout(flush, 1200);
@@ -2381,12 +2386,27 @@ function CursoVerbos({ acc, status, tgId, onBack }) {
   const [prep, setPrep] = useState(false); // тайная комната «Мафии» (Оксана 30.11.2026)
   const [locked, setLocked] = useState(false);
   const [note, setNote] = useState("");
+  const [levelsOf, setLevelsOf] = useState(null); // окно со ступенями: выбор ступени
   if (locked) return <LockedScreen status={status} onBack={() => setLocked(false)} />;
   if (open) return <KursModuleFrame mod={open} tgId={tgId} onClose={() => setOpen(null)} />;
   if (prep) return <MafiaPrep onBack={() => setPrep(false)} />;
+  if (levelsOf) return (
+    <main className="ci-panel">
+      <button type="button" className="ci-back" onClick={() => setLevelsOf(null)}>‹ К зданию</button>
+      <header className="ci-course-heading"><span>Курс глаголов · Модуль {levelsOf.number}</span><h1>{levelsOf.title}</h1></header>
+      <p className="ci-note">{levelsOf.subtitle}. Выбери свою ступень.</p>
+      {levelsOf.levels.map((lv) => (
+        <div key={lv.id} className="ci-module-start" style={{ marginTop: 12 }}>
+          <div><small>Ступень {lv.id.slice(-1)}</small><h2>{lv.title}</h2><small>{lv.subtitle}</small></div>
+          <button type="button" className="ci-primary" onClick={() => setOpen(lv)}>Войти →</button>
+        </div>
+      ))}
+    </main>
+  );
   const first = KURS_MODULES[0];
   function openModule(module, number) {
     if (module && !acc[module.gate]) { setLocked(true); return; }
+    if (module && module.levels) { setNote(""); setLevelsOf(module); return; }
     if (module && !module.soon) { setNote(""); setOpen(module); return; }
     setNote(`Окно ${number} пока закрыто: модуль готовится.`);
   }
