@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Módulo 2 · Nivel 1 · Mis verbos: -ar, -er, -ir</title>
+<title>Módulo 2 · Niños · Mis verbos: -ar, -er, -ir</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -474,7 +474,7 @@ function stats(){
 /* ===== Отрисовка ===== */
 function render(){
   const app=document.getElementById("app"); const _y=window.scrollY;
-  let h=(!TLC&&window.parent&&window.parent!==window?'<button class="btn ghost small" data-act="closemodule" style="align-self:flex-start">← К зданию</button>':'')+'<header><div class="eyebrow">Curso de verbos · Módulo 2 · Nivel 1 (A0–A1)</div><h1>Mis verbos: -ar, -er, -ir</h1>'+
+  let h=(!TLC&&window.parent&&window.parent!==window?'<button class="btn ghost small" data-act="closemodule" style="align-self:flex-start">← К зданию</button>':'')+'<header><div class="eyebrow">Curso de verbos · Módulo 2 · Niños (A0–A1)</div><h1>Mis verbos: -ar, -er, -ir</h1>'+
     '<p class="sub">Capítulo 2: las tarjetas del cuaderno</p></header>';
   h+='<div class="row between"><div class="seg" role="group" aria-label="Soy"><button data-g="f" aria-pressed="'+(S.g==="f")+'">Soy ella</button><button data-g="m" aria-pressed="'+(S.g==="m")+'">Soy él</button></div>'+
      '<div class="row"><button class="btn ghost small" data-open="toc">Содержание</button><button class="btn ghost small" data-open="chuleta">Chuleta</button><button class="btn ghost small" data-open="dict">Mi diccionario ('+S.dict.length+')</button></div></div>';
@@ -516,7 +516,7 @@ function counts(){
   const tq=TALK.reduce((n,b)=>n+b.qs.length,0);
   return {boxes:BOXES.length,pr,ex,tq,steps:STEPS.length};
 }
-const LV={"n": 1, "lvl": "Nivel 1 · A0–A1", "lede": "Первые глаголы о себе: готовлю, пью, открываю. Простая ступень для детей и для тех, кто только начинает.", "plan": ["<b>Глава истории.</b> Читаешь, нажимаешь на незнакомые слова и собираешь свой словарь.", "<b>Отработка.</b> Форма «я» и вопрос на «ты» у глаголов на -ar: <i>preparo — ¿preparas?</i> Потом все три окончания вместе: правильно сказано или нет, текст с пропусками. И наоборот: как по форме найти глагол в словаре — <i>bebo → beber</i>.", "<b>Разговор с Доном Вербо.</b> Та же история, абзац за абзацем: он спрашивает, ты отвечаешь вслух.", "<b>Итоги.</b> Твои результаты и подсказка, что стоит повторить."], "after": "Ты говоришь о себе с глаголами на -ar, -er, -ir — <i>preparo, bebo, abro</i> — и по такой форме находишь глагол в словаре.", "nexth": "Ступень 2 · то же окно глубже", "nextp": "Та же кухня и те же карточки, но больше: кто и что делает в предложении, глаголы, которые меняются внутри — <i>tengo, pienso, puedo, voy</i>, — вопрос и полный ответ, рассказ о себе и о другом.", "dv": "— Ese armario es para mañana. Y mañana, más tarjetas."};
+const LV={"n": 1, "lvl": "Niños · A0–A1", "lede": "Первые глаголы о себе: готовлю, пью, открываю. Простая ступень для детей и для тех, кто только начинает.", "plan": ["<b>Глава истории.</b> Читаешь, нажимаешь на незнакомые слова и собираешь свой словарь.", "<b>Отработка.</b> Форма «я» и вопрос на «ты» у глаголов на -ar: <i>preparo — ¿preparas?</i> Потом все три окончания вместе: правильно сказано или нет, текст с пропусками. И наоборот: как по форме найти глагол в словаре — <i>bebo → beber</i>.", "<b>Разговор с Доном Вербо.</b> Та же история, абзац за абзацем: он спрашивает, ты отвечаешь вслух.", "<b>Итоги.</b> Твои результаты и подсказка, что стоит повторить."], "after": "Ты говоришь о себе с глаголами на -ar, -er, -ir — <i>preparo, bebo, abro</i> — и по такой форме находишь глагол в словаре.", "nexth": "Ступень 2 · то же окно глубже", "nextp": "Та же кухня и те же карточки, но больше: кто и что делает в предложении, глаголы, которые меняются внутри — <i>tengo, pienso, puedo, voy</i>, — вопрос и полный ответ, рассказ о себе и о другом.", "dv": "— Ese armario es para mañana. Y mañana, más tarjetas."};
 function whereHtml(done){
   return '<div class="where"><span>Curso de verbos</span><span>›</span><span>Módulo 1 · Ser, estar, hay ✓</span><span>›</span><b>Módulo 2 · Mis verbos: -ar, -er, -ir · '+LV.lvl+(done?' ✓':'')+'</b></div>';
 }
