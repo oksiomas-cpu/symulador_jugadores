@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Módulo 2 · Nivel 2 · Mis verbos (prototipo)</title>
+<title>Módulo 2 · Nivel 2 · Mis verbos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -516,7 +516,7 @@ const TALK = [
    ["¿Qué ves en la mesa?","Veo una olla con caramelo caliente…","y toda la cocina huele a azúcar."]]},
  {title:"La palabra y la acción", p:CH_P1[2], qs:[
    ["¿Qué pasa cuando dices bien el verbo?","Digo bien el verbo… y pasa.","Si lo digo mal, no pasa nada."],
-   ["¿Necesitas decir «yo»?","No, no necesito decir «yo»…","la -o ya dice quién soy."],
+   ["¿Qué letra dice quién eres?","La -o dice quién soy…","no necesito decir «yo»."],
    ["¿Qué preparas?","Preparo caramelo…","y el caramelo sube en la olla. ¡Funciona!"]]},
  {title:"Tomo y mezclo", p:CH_P1[3], qs:[
    ["¿Quién busca el final ahora?","Ahora busco el final yo sol{a|o}…","con las tarjetas del cuaderno."],
@@ -525,21 +525,21 @@ const TALK = [
  {title:"Chocolate", p:CH_P1[4]+"\n"+CH_P1[5], qs:[
    ["¿Qué bebes?","Bebo chocolate caliente…","y luego cae otra tarjeta, toda de chocolate."],
    ["¿Qué haces con la tarjeta de chocolate?","Como la tarjeta: ¡como chocolate!…","y el final desaparece en mi boca."],
-   ["¿Aprendes rápido?","Sí, aprendo rápido…","y respondo a Don Verbo."]]},
+   ["¿Cómo aprendes?","Aprendo rápido…","y respondo a Don Verbo."]]},
  {title:"La ventana y la última tarjeta", p:CH_P1[6]+"\n"+CH_P1[7], qs:[
    ["¿Qué abres?","Abro la ventana…","y entra una nube blanca y dulce."],
    ["¿Dónde vives?","Vivo en mi casa…","y ahora, un poco, aquí."],
    ["¿Qué escribes en el cuaderno?","Escribo: «Preparo caramelo. Bebo chocolate. Abro la ventana. Y hablo»…","pero sale la última tarjeta: «tener»."]]},
  {title:"El armario", p:CH_P2[0]+"\n"+CH_P2[1], qs:[
-   ["¿Esperas a mañana?","No, no espero a mañana…","me acerco al armario."],
+   ["¿Qué haces ahora?","Me acerco al armario…","no espero a mañana."],
    ["¿Qué tienes?","Tengo una olla…","y hago caramelo: ¡blup, blup!"],
    ["¿Dónde pones la olla?","Pongo la olla en la mesa…","y no salgo de la cocina."],
-   ["¿Sales de la cocina?","No, no salgo…","¡aquí todo es de caramelo!"]]},
+   ["¿Dónde estás?","Estoy en la cocina…","no salgo: ¡aquí todo es de caramelo!"]]},
  {title:"Flores y la caja dorada", p:CH_P2[2]+"\n"+CH_P2[3]+"\n"+CH_P2[4], qs:[
    ["¿En qué piensas?","Pienso en español…","y la tarjeta se abre como una flor."],
    ["¿Qué quieres?","Quiero chocolate…","y en mi mano aparece otra taza."],
-   ["¿Vuelves mañana?","Sí, vuelvo mañana…","pero no duermo aquí: duermo en mi casa."],
-   ["¿Sabes adónde vas?","No sé… pero voy.",""]]}
+   ["¿Cuándo vuelves?","Vuelvo mañana…","pero no duermo aquí: duermo en mi casa."],
+   ["¿Adónde vas?","No sé adónde voy…","pero voy."]]}
 ];
 const TALK_FINAL = {q:"Ahora, tu frase en el cuaderno.",
   a:"Tengo un cuaderno. Pienso en español. Quiero hablar y puedo. Mañana vuelvo."};
@@ -568,7 +568,7 @@ const DICT = {
  "experta":["эксперт (о женщине)","experto"],"experto":["эксперт",""],"en":["в; на",""],"principiante":["начинающий, новичок",""],
  "muda":["немая","mudo"],"mudo":["немой",""],"callada":["молчаливая","callado"],"callado":["молчаливый",""],"aburrida":["скучная; скучающая","aburrido"],"aburrido":["скучный; скучающий",""],
  "perezosa":["ленивая","perezoso"],"perezoso":["ленивый",""],"trabajadora":["трудолюбивая","trabajador"],"trabajador":["трудолюбивый",""],
- "la":["(опр. артикль ж. р.)",""],"el":["(опр. артикль м. р.)",""],"dueña":["хозяйка","dueño"],"dueño":["хозяин",""],"cocina":["кухня",""],"invitada":["гостья","invitado"],"invitado":["гость",""],
+ "la":["(опр. артикль ж. р.)",""],"el":["(опр. артикль м. р.)",""],"dueña":["хозяйка","dueño"],"dueño":["хозяин",""],"cocina":["кухня",""],"letra":["буква",""],"invitada":["гостья","invitado"],"invitado":["гость",""],
  "rápida":["быстрая","rápido"],"rápido":["быстрый",""],"con":["с",""],"lenta":["медленная","lento"],"lento":["медленный",""],"perfecta":["идеальная","perfecto"],"perfecto":["идеальный",""],"normal":["обычный, обычная",""],
  "reina":["королева",""],"rey":["король",""],"otra":["другая","otro"],"ciudad":["город",""],
  "salón":["гостиная",""],"sola":["одна (без никого)","solo"],"solo":["один (без никого)",""],"casa":["дом",""],"nerviosa":["нервничающая","nervioso"],"nervioso":["нервничающий",""],
