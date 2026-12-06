@@ -2451,10 +2451,10 @@ function CursoVerbos({ acc, status, tgId, onBack }) {
         <div><small>Отдельная дверь · уровень 1</small><h2>🗝 Тайная комната · уровень 1 · ser, estar, hay</h2><small>Подготовка к игре «Мафия»: дневник твоей роли</small></div>
         <button type="button" className="ci-primary" onClick={() => setPrep(true)}>Войти →</button>
       </div>
-      {false && <div className="ci-module-start" style={{ marginTop: 14 }}>{/* уровень 2 скрыт до переработки (Оксана 06.12.2026) */}
+      <div className="ci-module-start" style={{ marginTop: 14 }}>
         <div><small>Отдельная дверь · уровень 2</small><h2>🗝 Тайная комната · уровень 2 · presente: -ar, -er, -ir + irregulares</h2><small>El armario abierto · подготовка к «Мафии» уровня 2</small></div>
         <button type="button" className="ci-primary" onClick={() => { if (!acc[KURS_MAFIA2.gate]) { setLocked(true); return; } setOpen(KURS_MAFIA2); }}>Войти →</button>
-      </div>}
+      </div>
     </main>
   );
 }
