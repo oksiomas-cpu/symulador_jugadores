@@ -2363,7 +2363,7 @@ export function KursModuleFrame({ mod, tgId, onClose }) {
     <div role="dialog" aria-label={`Курс глаголов · Модуль ${mod.number}`} style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", flexDirection: "column", background: "#fbf8f1" }}>
       {!ready && <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", borderBottom: `1px solid ${C.line}`, background: C.card, flex: "none" }}>
         <button type="button" onClick={onClose} style={{ background: "none", border: `1.5px solid ${C.gold}`, color: C.goldDeep, fontSize: 13.5, fontWeight: 600, borderRadius: 10, padding: "7px 14px", cursor: "pointer", fontFamily: SERIF }}>
-          ← К зданию
+          {mod.back || '← К зданию'}
         </button>
         <div style={{ fontSize: 13.5, color: C.inkSoft, fontFamily: SERIF, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           Модуль {mod.number} · {mod.title}
