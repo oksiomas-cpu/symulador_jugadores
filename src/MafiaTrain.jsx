@@ -89,7 +89,8 @@ export function MafiaTrain() {
           <Btn onClick={() => { ref.current = X.restoreTraining(rec); setUi({}); rerender(); }}>▶ Продолжить тренировку</Btn>
           <Btn kind="line" onClick={() => { X.clearTraining(); rerender(); }}>Начать заново</Btn></Card> : null; })()}
         <RulesButton tab="train" wide />
-        <button className="mf-btn is-line" onClick={() => { window.location.search = "?mafia=prep"; }}>🗝 Тайная комната: дневник твоей роли</button>
+        <button className="mf-btn is-line" onClick={() => { window.location.search = "?mafia=prep"; }}>🗝 Тайная комната · уровень 1 · ser, estar, hay: дневник твоей роли</button>
+        <button className="mf-btn is-line" onClick={() => { window.location.search = "?mafia=prep2"; }}>🗝 Тайная комната · уровень 2 · presente: -ar, -er, -ir + irregulares</button>
         <Btn kind="line" onClick={() => { window.location.search = "?mafia"; }} style={{ textAlign: "center" }}>← К живой игре</Btn>
       </Page>
     );
