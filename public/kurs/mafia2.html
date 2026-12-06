@@ -244,14 +244,14 @@ const BOXES = [
     text:"___ una olla. ___ caramelo. ___ la mesa. ___ del casino muy tarde. ___ la verdad. ___ en español. ___ un millón de seguidores. ___ el día a las siete. ___ el ordenador a las seis. ___ tocar el piano. ___ a casa a pie. ___ como un bebé. ___ estudiante de español. ___ en el casino. No ___ quién abre el armario.",
     items:[["teno","tengo"],["haco","hago"],["pono","pongo"],["salo","salgo"],["dico","digo"],["penso","pienso"],["quero","quiero"],["empezo","empiezo"],["cerro","cierro"],["podo","puedo"],["volvo","vuelvo"],["dormo","duermo"],["so","soy"],["esto","estoy"],["sabo","sé"]]}
   ]},
- {id:"heroe", name:"MI HÉROE · soy pianista, toco el piano", distract:[],
+ {id:"heroe", name:"MI HÉROE · mi historia y mi secreto", distract:[],
   theory:{dv:"— ¿Quién eres? ¿Qué haces? — pregunta Don Verbo a cada uno.",
-    ru:"Выбери своего героя: с ним ты пойдёшь в игру и дальше, по уровням. Открой только его шаг: прочитай легенду и собери свою историю — глаголы уже стоят, ты выбираешь подробности. Готовая история — твоя визитка за столом. Надоест герой — возьмёшь другого.",
+    ru:"Выбери своего героя кнопкой ниже: с ним ты пойдёшь в игру и дальше, по уровням. Прочитай его легенду и его тайну и собери свою историю — глаголы уже стоят, ты выбираешь подробности. Готовая история — твоя визитка за столом, а тайну придётся защищать. Пройдёшь историю целиком — получишь звание героя. Надоест герой — возьмёшь другого.",
     ex:["Soy pastelera / pastelero. Tengo una pastelería pequeña.","Soy ama de casa y tengo dos hijos.","Soy pianista. Toco el piano en el casino.","Soy estudiante de español.","Soy programadora / programador. Trabajo desde casa.","Soy bloguera / bloguero. Hago vídeos de comida.","Soy agente inmobiliaria / inmobiliario. Busco pisos.","Soy técnica / técnico de uñas. Tengo un salón pequeño."],
     es:"Soy… · Tengo… · Empiezo a las… · Por la noche…",
     tip:"Держись своей истории всю партию: поменяешь час или место — тебя поймают."},
   practice:[
-   {title:"{Pastelera|Pastelero}", type:"free", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
+   {title:"{Pastelera|Pastelero}", type:"free", secret:"Por la noche bajo a la cocina y como tarta. Nadie lo sabe.", htitle:"{Pastelera|Pastelero} de honor", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
     legend:"Soy {pastelera|pastelero}. Tengo una pastelería pequeña en el Reino del Caramelo. Salgo de casa a las cinco, cuando todos duermen. Abro la puerta, pongo el horno y preparo la masa. Toda la calle huele a mantequilla. Hago pasteles, galletas y caramelo. Mi especialidad es la tarta de chocolate. Por la tarde vendo y hablo con la gente. Sé todo lo que pasa en el barrio. A las ocho cierro la pastelería, vuelvo a casa y duermo como un bebé.",
     items:[
     ["Soy {pastelera|pastelero}. Tengo una pastelería en ___.",null,["el Reino del Caramelo","el centro","mi barrio"]],
@@ -259,7 +259,7 @@ const BOXES = [
     ["Mi especialidad es ___.",null,["la tarta de chocolate","el pan de caramelo","las galletas de nata"]],
     ["Por la tarde ___.",null,["vendo y hablo con la gente","preparo los pedidos","limpio la pastelería"]],
     ["A las ___ cierro la pastelería y vuelvo a casa.",null,["siete","ocho","nueve"]]]},
-   {title:"Ama de casa", type:"free", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
+   {title:"Ama de casa", type:"free", secret:"Tengo la llave de la cocina de mi vecina. Por la noche bajo a tomar leche.", htitle:"Ama de casa de honor", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
     legend:"Soy ama de casa y tengo dos hijos. En mi casa no hay silencio. Empiezo el día a las siete. Preparo el desayuno, pongo la mesa y llevo a los niños al colegio. Después limpio, compro y cocino. No paro. Por la tarde ayudo con los deberes. Pienso en todo: la comida, la ropa, el médico… Por la noche, cuando los niños duermen, abro un libro… y cierro los ojos en el sofá. A veces no puedo dormir. Bajo a la cocina y tomo un vaso de leche caliente.",
     items:[
     ["Soy ama de casa y tengo ___.",null,["un hijo","dos hijos","tres hijos"]],
@@ -267,7 +267,7 @@ const BOXES = [
     ["Preparo ___ y pongo la mesa.",null,["el desayuno","la comida","la cena"]],
     ["Por la tarde ___.",null,["ayudo con los deberes","compro en el mercado","limpio la casa"]],
     ["Por la noche, cuando los niños duermen, ___.",null,["abro un libro","veo una serie","tomo un té"]]]},
-   {title:"Pianista", type:"free", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
+   {title:"Pianista", type:"free", secret:"En el casino no solo toco: también juego. Y pierdo dinero.", htitle:"Pianista de honor", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
     legend:"Soy pianista. Toco el piano en el casino, todas las noches. Empiezo a tocar a las nueve. La gente juega, bebe y habla, y yo toco. Sé quién gana y quién pierde: lo dice su cara. Salgo del casino muy tarde, a las dos o a las tres. Vuelvo a casa a pie, por las calles vacías. Duermo hasta las doce. Por la tarde estudio música y escribo canciones. Quiero tocar en un gran teatro. Pero ahora estoy aquí, en el casino.",
     items:[
     ["Soy pianista. Toco el piano en ___.",null,["el casino","un hotel","un restaurante"]],
@@ -275,7 +275,7 @@ const BOXES = [
     ["Salgo muy tarde, a las ___.",null,["dos","tres","cuatro"]],
     ["Por la tarde ___.",null,["estudio música","escribo canciones","duermo un poco"]],
     ["Quiero tocar en ___.",null,["un gran teatro","Madrid","la televisión"]]]},
-   {title:"Estudiante de español", type:"free", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
+   {title:"Estudiante de español", type:"free", secret:"Voy al casino para escuchar español. Tengo una ficha en el bolsillo, de recuerdo.", htitle:"Estudiante de español de honor", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
     legend:"Soy estudiante de español. Vivo aquí, en La Ciudad de los Sentidos. Por la mañana trabajo y por la tarde estudio. Abro mi cuaderno y aprendo verbos nuevos. Escribo los verbos en tarjetas: «tengo», «quiero», «puedo». Los leo en el autobús. A veces tengo miedo de hablar. Entiendo mucho, pero hablo poco. Pero quiero hablar bien. Por eso voy al casino: aquí la gente habla rápido. Por la noche cierro el cuaderno y duermo con los verbos en la cabeza.",
     items:[
     ["Soy estudiante de español. Vivo en ___.",null,["La Ciudad de los Sentidos","un piso pequeño","el centro"]],
@@ -283,7 +283,7 @@ const BOXES = [
     ["Escribo los verbos en ___.",null,["tarjetas","mi cuaderno","el móvil"]],
     ["Entiendo mucho, pero ___.",null,["hablo poco","tengo miedo","pienso despacio"]],
     ["Por la noche ___ y duermo con los verbos en la cabeza.",null,["cierro el cuaderno","escucho canciones","leo un libro"]]]},
-   {title:"{Programadora|Programador}", type:"free", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
+   {title:"{Programadora|Programador}", type:"free", secret:"No trabajo todo el día: veo series. Y siempre pierdo el cargador.", htitle:"{Programadora|Programador} de honor", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
     legend:"Soy {programadora|programador}. Trabajo desde casa con mi ordenador. Empiezo a las nueve con un café grande. Escribo código todo el día. Cambio palabras, busco errores y arreglo programas. No salgo mucho. Como en casa, delante del ordenador. A las seis cierro el ordenador y salgo a correr. Quiero un trabajo con menos horas. Pero ahora tengo mucho trabajo.",
     items:[
     ["Soy {programadora|programador}. Trabajo desde ___.",null,["casa","un café","la biblioteca"]],
@@ -291,7 +291,7 @@ const BOXES = [
     ["Todo el día ___.",null,["escribo código","busco errores","arreglo programas"]],
     ["A las seis ___.",null,["salgo a correr","cierro el ordenador","voy al gimnasio"]],
     ["Quiero ___.",null,["un trabajo con menos horas","un ordenador nuevo","unas vacaciones"]]]},
-   {title:"{Bloguera|Bloguero}", type:"free", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
+   {title:"{Bloguera|Bloguero}", type:"free", secret:"Hago vídeos en cocinas de otras personas, de noche, sin permiso.", htitle:"{Bloguera|Bloguero} de honor", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
     legend:"Soy {bloguera|bloguero}. Hago vídeos de comida y tengo muchos seguidores. Voy a pastelerías, cafés y cocinas. Pruebo los postres y hablo a la cámara. Pongo música, escribo el texto y subo el vídeo por la noche. El móvil está en mi mano todo el día. Todo es contenido. Quiero un millón de seguidores. Pienso en eso todo el día.",
     items:[
     ["Soy {bloguera|bloguero}. Hago vídeos de ___.",null,["comida","viajes","moda"]],
@@ -299,7 +299,7 @@ const BOXES = [
     ["Voy a ___ y hablo a la cámara.",null,["pastelerías","cafés","mercados"]],
     ["Subo los vídeos ___.",null,["por la noche","por la mañana","a las doce"]],
     ["Quiero ___.",null,["un millón de seguidores","mi propio canal de cocina","viajar con mi cámara"]]]},
-   {title:"Agente {inmobiliaria|inmobiliario}", type:"free", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
+   {title:"Agente {inmobiliaria|inmobiliario}", type:"free", secret:"A veces duermo en un piso vacío. Tengo la llave.", htitle:"Agente {inmobiliaria|inmobiliario} de honor", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
     legend:"Soy agente {inmobiliaria|inmobiliario}. Busco pisos para la gente. Tengo las llaves de muchas casas. Abro puertas, enseño habitaciones y cierro otra vez. Hablo mucho: con los clientes, con los dueños, por teléfono. Empiezo a las diez y termino tarde. Como en el coche, entre dos visitas. Sé dónde vive cada persona de la ciudad. Por la noche vuelvo a casa, pongo las llaves en la mesa y duermo.",
     items:[
     ["Soy agente {inmobiliaria|inmobiliario}. Busco pisos ___.",null,["para la gente","en el centro","para familias"]],
@@ -307,7 +307,7 @@ const BOXES = [
     ["Empiezo a las ___ y termino tarde.",null,["nueve","diez","once"]],
     ["Como ___, entre dos visitas.",null,["en el coche","en un bar","en la oficina"]],
     ["Por la noche vuelvo a casa y ___.",null,["pongo las llaves en la mesa","duermo","llamo a mis clientes"]]]},
-   {title:"{Técnica|Técnico} de uñas", type:"free", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
+   {title:"{Técnica|Técnico} de uñas", type:"free", secret:"No tengo muchas clientas. Por la noche me pinto las uñas en casa… y pienso en cerrar el salón.", htitle:"{Técnica|Técnico} de uñas de honor", who:"Tu historia", note:"Выбери подробности своей истории. Глаголы уже стоят.",
     legend:"Soy {técnica|técnico} de uñas. Tengo un salón pequeño en el centro. Empiezo a las nueve. Pongo música, abro los botes de esmalte y espero a mis clientas. Pinto uñas rojas, rosas, doradas… Hago dibujos muy pequeños. Mis clientas hablan y yo escucho. Sé todos los secretos de la ciudad. A las siete cierro el salón. Tengo las manos cansadas. Por la noche no hago nada: duermo.",
     items:[
     ["Soy {técnica|técnico} de uñas. Tengo un salón en ___.",null,["el centro","mi barrio","una calle pequeña"]],
@@ -384,6 +384,38 @@ const BOXES = [
     ["— Pienso en eso todo el día.","¿En qué piensas?",null,["pienso","piensa"]],
     ["— Quiero un millón de seguidores.","¿Qué quieres?",null,["quiero","quiere"]]]}
   ]},
+ {id:"pistas", name:"PISTAS Y SECRETOS · sí, bajo… pero no abro", distract:[],
+  theory:{dv:"— Cada pista habla de dos personas. Y cada persona tiene un secreto — dice Don Verbo.",
+    ru:"В деле пять улик, и каждая указывает на двоих: мафией может оказаться любой герой. А у каждого есть своя тайна — не преступление, просто неловко. За столом тебя спросят на «ты» про твою тайну. Не отпирайся: признай тайну и защитись — <i>Sí, bajo a la cocina por la noche, pero no abro el armario.</i>",
+    ex:["Esmalte rojo → la técnica de uñas o el bloguero","Una ficha del casino → el pianista o yo","Azúcar y huellas → la pastelera o la madre","Una llave → la agente o la madre","Un cargador → la programadora o el bloguero"],
+    es:"Sí, … pero no abro el armario.",
+    tip:"Признать тайну — не страшно. Страшно запутаться в своей истории."},
+  practice:[
+   {title:"¿De quién habla la pista?", type:"choice", who:"Una pista del caso", note:"На кого указывает улика? Помни: всегда на двоих.", items:[
+    ["Hay esmalte rojo en el estante. → ___","la técnica de uñas y el bloguero",["la técnica de uñas y el bloguero","la pastelera y la madre","el pianista y yo"]],
+    ["Hay una ficha del casino en la olla. → ___","el pianista y yo",["la agente y la madre","el pianista y yo","la programadora y el bloguero"]],
+    ["Hay azúcar y huellas en el suelo. → ___","la pastelera y la madre",["la pastelera y la madre","la técnica de uñas y el bloguero","la agente y la madre"]],
+    ["Hay una llave pequeña al lado de la puerta. → ___","la agente y la madre",["el pianista y yo","la agente y la madre","la pastelera y la madre"]],
+    ["Hay un cargador de móvil. → ___","la programadora y el bloguero",["la programadora y el bloguero","la técnica de uñas y el bloguero","el pianista y yo"]],
+    ["El armario se abre a las tres de la madrugada. → ___","el pianista y la madre",["el pianista y la madre","la programadora y el bloguero","la agente y la madre"]],
+    ["¿Qué pista habla de la técnica de uñas? → ___","el esmalte",["el esmalte","la llave","el azúcar"]],
+    ["¿Qué pista habla de la pastelera? → ___","el azúcar",["la ficha","el azúcar","el cargador"]],
+    ["¿Qué pista habla de la agente? → ___","la llave",["la llave","el esmalte","la ficha"]],
+    ["¿Qué pista habla de la programadora? → ___","el cargador",["el azúcar","el cargador","la llave"]]]},
+   {title:"Defiéndete: sí, … pero no", who:"Te preguntan por tu secreto (tú) · tú respondes (yo)", note:"Признай тайну и защитись одной фразой: «Sí, …, pero no abro el armario».", items:[
+    ["Hay azúcar en el suelo. ¿Bajas a la cocina por la noche?","Sí, bajo a la cocina por la noche, pero no abro el armario.",null,["bajas","abres"]],
+    ["¿Comes tarta en la cocina por la noche?","Sí, como tarta por la noche, pero no abro el armario.",null,["comes","come"]],
+    ["Hay una ficha en la olla. ¿Juegas en el casino?","Sí, juego en el casino, pero no abro el armario.",null,["juegas","jugo"]],
+    ["Hay una llave en la cocina. ¿Tienes la llave de tu vecina?","Sí, tengo la llave de mi vecina, pero no abro el armario.",null,["tienes","teno"]],
+    ["Hay un cargador. ¿Pierdes siempre el cargador?","Sí, siempre pierdo el cargador, pero no abro el armario.",null,["pierdes","perdo"]],
+    ["Hay esmalte rojo. ¿Te pintas las uñas por la noche?","Sí, me pinto las uñas por la noche, pero no abro el armario.",null,["pintas","pinta"]],
+    ["¿Haces vídeos en cocinas de otras personas?","Sí, hago vídeos de noche, pero no abro el armario.",null,["haces","haco"]],
+    ["¿Duermes en un piso vacío?","Sí, a veces duermo en un piso vacío, pero no abro el armario.",null,["duermes","dormo"]],
+    ["¿Tienes una ficha del casino en el bolsillo?","Sí, tengo una ficha de recuerdo, pero no abro el armario.",null,["tienes","teno"]],
+    ["¿Sales del casino a las tres?","Sí, salgo a las tres, pero no abro el armario.",null,["sales","salo"]],
+    ["¿Por qué dices bien los verbos del armario?","Digo bien los verbos porque estudio.",null,["dices","dico"]],
+    ["¿Abres el armario por la noche?","No, no abro el armario. Duermo en casa.",null,["abres","dormo"]]]}
+  ]},
  {id:"mentira", name:"¡MENTIRA! · tú sales a las tres", distract:[],
   theory:{dv:"— Una hora cambia, un lugar cambia… y la mentira sale a la luz — dice Don Verbo.",
     ru:"Мафия держится легенды своего героя, но может ошибиться: поменять час, место, занятие. Сравни фразу с легендой героя (раздел MI HÉROE). Если не сходится — скажи об этом на «ты»: <i>No es verdad. Tú sales del casino a las tres.</i>",
@@ -445,45 +477,51 @@ const BOXES = [
 ];
 const CHAPTER = [
  "Por la mañana abro la puerta de la cocina. Huele a azúcar… y a algo raro.\nEl armario está abierto. Los estantes están vacíos. La caja dorada también está abierta.\nHay tarjetas en el suelo, en la olla, en el azúcar.",
+ "Miro bien la cocina. En el estante hay una mancha de esmalte rojo. En la olla hay una ficha del casino. En el suelo hay azúcar y huellas de zapatillas. Al lado de la puerta hay una llave pequeña y un cargador de móvil.\n—Aquí hay muchas pistas —pienso—. Pero ¿de quién son?",
  "Levanto una tarjeta del suelo. Leo: «teno».\n—¿Teno? No. Es «tengo».\nOtra tarjeta: «penso». Otra: «podo». Otra: «haco».\nAlguien corta los verbos del armario como los verbos normales: ten-… teno. ¡Pero estos verbos cambian por dentro!",
  "Pongo la olla en el fuego y digo:\n—Hago caramelo.\n¡Blup, blup! En la olla hay caramelo. Funciona. Yo sé el verbo.\nMiro por la ventana. El Reino del Caramelo está en silencio. No hay música. No huele a chocolate.",
  "Don Verbo entra en la cocina. No sonríe.\n—Tú dices bien los verbos —dice—. Los otros, no. Leen las tarjetas y dicen «teno», «podo», «haco». Y no pasa nada.\n—¿Y quién abre el armario por la noche?\n—No lo sé. Pero sé dónde está. Vamos al casino.",
  "En el casino hay una mesa grande. Huele a café. Solo suenan las fichas: clic, clic.\nAlrededor de la mesa hay siete personas. Todas están nerviosas.\n—¿Quién eres? ¿Qué haces? —pregunta Don Verbo a cada una.",
  "—Preparo postres en mi pastelería —dice la pastelera—. Pero hoy «haco» un pastel… y no pasa nada.\n—Tengo dos hijos y preparo la comida —dice una madre—. Hoy «pono» la mesa… y la mesa está vacía.\n—Toco el piano aquí, en el casino —dice el pianista—. Hoy «podo» tocar… pero el piano no suena.\n—Trabajo desde casa con mi ordenador —dice la programadora—. Hoy «penso» mucho… y la pantalla está negra.\n—Hago vídeos y tengo muchos seguidores —dice el bloguero—. Hoy «salo» en directo… y no me ve nadie.\n—Busco pisos para la gente —dice la agente inmobiliaria—. Hoy «cerro» la puerta de un piso… y no cierra.\n—Hago la manicura en mi salón —dice la técnica de uñas—. Hoy «quero» uñas rojas… y salen azules.",
- "Escucho. Todos dicen mal un verbo. Siempre un verbo del armario.\n—¿Y tú? —me pregunta Don Verbo—. ¿Quién eres?\n—Soy estudiante de español. Aprendo los verbos. Y hoy busco a una persona.\nDon Verbo pone las cartas en la mesa.\n—Alguien ha abierto el armario. Y está aquí, en la mesa.",
- "Abro mi cuaderno y escribo:\n«Tengo, pienso, puedo, hago. Sé los verbos del armario. Y busco a esa persona».\n—Empieza la partida —dice Don Verbo."
+ "Don Verbo pone las pistas en la mesa: el esmalte, la ficha, el azúcar, la llave, el cargador.\n—Cada pista habla de dos personas —dice—. Y cada persona tiene un secreto. Alguien ha abierto el armario. Y está aquí, en la mesa.",
+ "Escucho. Todos dicen mal un verbo. Siempre un verbo del armario. Solo yo los digo bien.\nDon Verbo me mira.\n—¿Y tú? ¿Quién eres?\n—Soy estudiante de español. Aprendo los verbos.\n—Tú dices bien todos los verbos del armario —dice despacio—. ¿Por qué? ¿Porque estudias… o porque abres el armario por la noche?\nTodos me miran. Tengo una ficha del casino en el bolsillo. Pero no abro el armario. Lo sé yo… y ahora tengo que demostrarlo.",
+ "Abro mi cuaderno y escribo:\n«Tengo, pienso, puedo, hago. Sé los verbos del armario. No abro el armario. Y busco a esa persona».\n—Empieza la partida —dice Don Verbo."
 ];
-const YO = new Set(["abro","levanto","leo","pongo","digo","hago","sé","miro","escucho","soy","aprendo","busco","escribo","tengo","pienso","puedo","preparo","toco","trabajo","salgo","quiero","empiezo","cierro","vuelvo","duermo","estoy","voy","vivo","llevo","limpio","compro","cocino","paro","ayudo","bajo","tomo","vendo","estudio","entiendo","hablo","cambio","arreglo","como","pruebo","subo","enseño","termino","espero","pinto","protejo","cuento","mezclo","escucho","sonrío","corro","llamo","veo"]);
-const OTHER = new Set(["huele","dices","dice","leen","pasa","abre","está","están","entra","sonríe","suenan","pregunta","eres","haces","sales","tienes","vuelves","piensas","quieres","sabes","vives","estás","cambias","subes","escribes","duermes","comes","tocas","trabajas","hablas","cierras","tomas","pruebas","pones","llevas","estudias","cierra","salen","ve","es","hay","empieza","corta","cambian","juega","bebe","habla","gana","pierde","duermen","vive","miente","duda","necesita","abres","cambia"]);
+const YO = new Set(["abro","levanto","leo","pongo","digo","hago","sé","miro","escucho","soy","aprendo","busco","escribo","tengo","pienso","puedo","preparo","toco","trabajo","salgo","quiero","empiezo","cierro","vuelvo","duermo","estoy","voy","vivo","llevo","limpio","compro","cocino","paro","ayudo","bajo","tomo","vendo","estudio","entiendo","hablo","cambio","arreglo","como","pruebo","subo","enseño","termino","espero","pinto","protejo","cuento","mezclo","escucho","sonrío","corro","llamo","veo","juego","pierdo","bajo"]);
+const OTHER = new Set(["huele","dices","dice","leen","pasa","abre","está","están","entra","sonríe","suenan","pregunta","eres","haces","sales","tienes","vuelves","piensas","quieres","sabes","vives","estás","cambias","subes","escribes","duermes","comes","tocas","trabajas","hablas","cierras","tomas","pruebas","pones","llevas","estudias","cierra","salen","ve","es","hay","empieza","corta","cambian","juega","bebe","habla","gana","pierde","duermen","vive","miente","duda","necesita","abres","cambia","pone","tiene","miran","bajan","sabe","juegas","bajas","comes","pierdes","pintas","dices","estudias","mira"]);
 const TALK = [
  {title:"La cocina por la mañana", p:CHAPTER[0], qs:[
    ["¿Qué abres por la mañana?","Por la mañana abro la puerta de la cocina…","y huele a algo raro."],
    ["¿A qué huele la cocina?","Huele a azúcar…","y a algo raro. Entonces miro el armario."],
    ["¿Cómo está el armario?","El armario está abierto…","y los estantes están vacíos."],
    ["¿Qué hay en el suelo?","En el suelo hay tarjetas…","también en la olla y en el azúcar."]]},
- {title:"Las tarjetas", p:CHAPTER[1], qs:[
+ {title:"Las pistas", p:CHAPTER[1], qs:[
+   ["¿Qué hay en el estante?","En el estante hay una mancha de esmalte rojo…","y en la olla hay una ficha del casino."],
+   ["¿Qué hay en el suelo?","En el suelo hay azúcar y huellas de zapatillas…","y al lado de la puerta hay una llave y un cargador."],
+   ["¿Qué piensas?","Pienso: aquí hay muchas pistas…","pero ¿de quién son?"]]},
+ {title:"Las tarjetas", p:CHAPTER[2], qs:[
    ["¿Qué levantas del suelo?","Levanto una tarjeta del suelo…","y la leo."],
    ["¿Qué lees en la tarjeta?","Leo «teno»…","pero «teno» no está bien."],
    ["¿Y tú cómo dices: «teno» o «tengo»?","Yo digo «tengo»…","y en el suelo hay más tarjetas raras."],
    ["¿Qué otras tarjetas lees?","Leo «penso», «podo», «haco»…","alguien corta mal los verbos del armario."],
    ["¿Cómo corta esa persona los verbos del armario?","Los corta como los verbos normales…","¡pero estos verbos cambian por dentro!"]]},
- {title:"Hago caramelo", p:CHAPTER[2], qs:[
+ {title:"Hago caramelo", p:CHAPTER[3], qs:[
    ["¿Dónde pones la olla?","Pongo la olla en el fuego…","y digo un verbo del armario."],
    ["¿Qué haces en la olla?","Hago caramelo…","¡blup, blup! Funciona."],
    ["¿Por qué funciona?","Funciona porque yo sé el verbo…","después miro por la ventana."],
    ["¿Por dónde miras?","Miro por la ventana…","y el Reino del Caramelo está en silencio."],
    ["¿Cómo está el Reino del Caramelo?","El Reino está en silencio…","no hay música y no huele a chocolate."]]},
- {title:"Don Verbo", p:CHAPTER[3], qs:[
+ {title:"Don Verbo", p:CHAPTER[4], qs:[
    ["¿Quién entra en la cocina?","Don Verbo entra en la cocina…","y no sonríe."],
    ["¿Quién dice bien los verbos: tú o los otros?","Yo digo bien los verbos…","los otros, no: leen las tarjetas y no pasa nada."],
    ["¿Qué preguntas a Don Verbo?","Pregunto: «¿Quién abre el armario por la noche?»…","pero Don Verbo no lo sabe."],
    ["¿Adónde vais Don Verbo y tú?","Vamos al casino…","allí está esa persona."]]},
- {title:"El casino", p:CHAPTER[4], qs:[
+ {title:"El casino", p:CHAPTER[5], qs:[
    ["¿Qué hay en el casino?","En el casino hay una mesa grande…","y huele a café."],
    ["¿Qué suena en el casino?","Solo suenan las fichas: clic, clic…","alrededor de la mesa hay personas."],
    ["¿Cuántas personas hay en la mesa?","Hay siete personas…","y todas están nerviosas."],
    ["¿Qué pregunta Don Verbo a cada una?","Don Verbo pregunta a cada una: «¿Quién eres? ¿Qué haces?»…","y cada una responde."]]},
- {title:"Siete vecinos", p:CHAPTER[5], qs:[
+ {title:"Siete vecinos", p:CHAPTER[6], qs:[
    ["Eres la pastelera. ¿Qué preparas?","Preparo postres en mi pastelería…","pero hoy «haco» un pastel… y no pasa nada."],
    ["Eres la madre. ¿Cuántos hijos tienes?","Tengo dos hijos y preparo la comida…","hoy «pono» la mesa… y la mesa está vacía."],
    ["Eres el pianista. ¿Qué tocas?","Toco el piano aquí, en el casino…","pero hoy el piano no suena."],
@@ -491,18 +529,32 @@ const TALK = [
    ["Eres el bloguero. ¿Qué haces?","Hago vídeos y tengo muchos seguidores…","pero hoy no me ve nadie."],
    ["Eres la agente inmobiliaria. ¿Qué buscas?","Busco pisos para la gente…","hoy una puerta no cierra."],
    ["Eres la técnica de uñas. ¿Qué haces en tu salón?","Hago la manicura en mi salón…","hoy pinto uñas rojas… y salen azules."]]},
- {title:"¿Y tú?", p:CHAPTER[6], qs:[
-   ["¿Qué verbo dicen mal todos?","Todos dicen mal un verbo…","siempre un verbo del armario."],
+ {title:"Las pistas en la mesa", p:CHAPTER[7], qs:[
+   ["¿Qué pone Don Verbo en la mesa?","Pone las pistas: el esmalte, la ficha, el azúcar, la llave, el cargador…","cada pista habla de dos personas."],
+   ["¿Qué tiene cada persona?","Cada persona tiene un secreto…","y alguien ha abierto el armario."],
+   ["¿Dónde está esa persona?","Está aquí, en la mesa…","y yo la busco."]]},
+ {title:"¿Y tú?", p:CHAPTER[8], qs:[
+   ["¿Quién dice bien los verbos del armario?","Solo yo los digo bien…","los otros, no."],
    ["¿Y tú quién eres?","Soy estudiante de español…","y aprendo los verbos."],
-   ["¿Qué buscas hoy?","Hoy busco a una persona…","y Don Verbo pone las cartas en la mesa."],
-   ["¿Dónde está esa persona?","Alguien ha abierto el armario…","y está aquí, en la mesa."]]},
- {title:"Empieza la partida", p:CHAPTER[7], qs:[
+   ["¿Por qué dices bien los verbos: porque estudias o porque abres el armario?","Porque estudio…","¡no abro el armario!"],
+   ["¿Qué tienes en el bolsillo?","Tengo una ficha del casino…","pero no abro el armario, y tengo que demostrarlo."]]},
+ {title:"Empieza la partida", p:CHAPTER[9], qs:[
    ["¿Qué abres?","Abro mi cuaderno…","y escribo."],
    ["¿Qué verbos escribes?","Escribo: «Tengo, pienso, puedo, hago»…","son verbos del armario, y yo los sé."],
    ["¿Qué empieza ahora?","Empieza la partida…","y yo busco a la persona del armario."]]}
 ];
 const TALK_FINAL = {q:"Ahora, tu frase en el cuaderno.",
-  a:"Tengo, pienso, puedo, hago. Sé los verbos del armario. Y busco a esa persona."};
+  a:"Tengo, pienso, puedo, hago. Sé los verbos del armario. No abro el armario. Y busco a esa persona."};
+
+/* Награда за тему (Оксана 06.12.2026): пройденная тема открывает карточку улики в золотом блокноте */
+const CLUES = [
+ {t:"El esmalte rojo", d:"Las uñas de la técnica son rojas. Y el bloguero hace vídeos en su salón.", w:"la técnica de uñas · el bloguero"},
+ {t:"La ficha del casino", d:"El pianista trabaja en el casino. Y yo tengo una ficha en el bolsillo.", w:"el pianista · yo"},
+ {t:"El azúcar y las huellas", d:"Las huellas son de zapatillas de casa. La pastelera y la madre bajan a la cocina por la noche.", w:"la pastelera · la madre"},
+ {t:"La llave pequeña", d:"Es la llave de una cocina. La agente tiene muchas llaves. La madre tiene la llave de su vecina.", w:"la agente · la madre"},
+ {t:"El cargador", d:"Es un cargador de móvil. La programadora siempre lo pierde. El bloguero tiene el móvil en la mano todo el día.", w:"la programadora · el bloguero"},
+ {t:"La hora", d:"Don Verbo sabe la hora: el armario se abre a las tres de la madrugada. A esa hora el pianista sale del casino… y la madre no puede dormir.", w:"el pianista · la madre"}
+];
 
 /* Озвучка Оксаны: кусочки в /kurs/m1/audio/ (full, p1–p6, q1_1/a1_1…, fq/fa). Плеер: пауза, полоса, скорость. */
 const AUD="/audio/kurs-m1/";let PL=null,PLK=null,RATE=1;
@@ -610,6 +662,9 @@ Object.assign(DICT2,DICT3,DICT4);
 Object.assign(DICT,DICT2);
 /* ===== Состояние ===== */
 const DICT5={"abierta": ["открытая", "abierto"], "abierto": ["открытый", ""], "acusa": ["обвиняет", "acusar"], "algo": ["что-то", ""], "alguien": ["кто-то", ""], "allí": ["там", ""], "ayudo": ["я помогаю", "ayudar"], "cabeza": ["голова (juego de cabeza — игра для ума)", ""], "cambias": ["ты меняешь", "cambiar"], "cambio": ["я меняю", "cambiar"], "cara": ["лицо", ""], "casino": ["казино", ""], "cinco": ["пять", ""], "ciudadana": ["горожанин, мирный", ""], "ciudadano": ["горожанин, мирный", ""], "corazón": ["сердце", ""], "cuántas": ["сколько (ж. р.)", "cuánto"], "cuántos": ["сколько", "cuánto"], "demás": ["остальные", ""], "desde": ["с, от (с какого времени); desde entonces — с тех пор", ""], "detective": ["детектив", ""], "dicen": ["говорят", "decir"], "doce": ["двенадцать", ""], "doctor": ["доктор", ""], "doctora": ["доктор (ж. р.)", "doctor"], "duda": ["сомнение", ""], "día": ["день", ""], "empieza": ["начинается", "empezar"], "entre": ["между, среди", ""], "errores": ["ошибки", "error"], "esa": ["эта, та", "ese"], "escucho": ["я слушаю", "escuchar"], "eso": ["это", ""], "están": ["они (сейчас) / находятся", "estar"], "gana": ["выигрывает", "ganar"], "ha": ["он/она (сделал)", "haber"], "hablan": ["говорят", "hablar"], "hasta": ["до; даже", ""], "historia": ["история, рассказ", ""], "hora": ["час, время", ""], "héroe": ["герой", ""], "juega": ["играет", "jugar"], "limpio": ["чистый", ""], "llamo": ["(me llamo) меня зовут", "llamarse"], "mafia": ["мафия", ""], "marca": ["метка", ""], "miente": ["врёт", "mentir"], "mil": ["тысяча; mil cosas — куча всего", ""], "mis": ["мои", "mi"], "móvil": ["мобильный телефон", ""], "nadie": ["никто", ""], "necesita": ["нуждается, ему нужно", "necesitar"], "negra": ["чёрная", "negro"], "ojos": ["глаза", "ojo"], "ordena": ["расставь по порядку", "ordenar"], "otros": ["другие", "otro"], "partida": ["партия (игры)", ""], "peligro": ["опасность", ""], "personas": ["люди", "persona"], "pierde": ["проигрывает", "perder"], "porque": ["потому что", ""], "preguntan": ["спрашивают", "preguntar"], "protección": ["защита", ""], "protejo": ["я защищаю", "proteger"], "pruebas": ["доказательства", "prueba"], "quien": ["кто; тот, кто", ""], "raro": ["странный", ""], "rol": ["роль", ""], "secreto": ["секрет", ""], "seis": ["шесть", ""], "sentidos": ["чувства (La Ciudad de los Sentidos — Город чувств)", "sentido"], "siete": ["семь", ""], "sonrío": ["я улыбаюсь", "sonreír"], "sospecha": ["подозрение", ""], "tantas": ["столько (ж. р.)", "tanto"], "tanto": ["столько", ""], "tarde": ["поздно; вечер", ""], "te": ["тебе, тебя; себя", ""], "toca": ["нажми; твоя очередь (te toca)", "tocar"], "tocar": ["играть (на инструменте); трогать", ""], "tocas": ["ты нажимаешь", "tocar"], "todas": ["все (ж.)", "todo"], "unas": ["несколько; unas cuantas — несколько", "uno"], "uno": ["один", ""], "uso": ["я использую", "usar"], "vacías": ["пустые", "vacío"], "vaso": ["стакан", ""], "ve": ["видит", "ver"], "veces": ["разы; a veces — иногда", "vez"], "vez": ["раз; por primera vez — впервые", ""], "agente": ["агент; agente inmobiliario — агент по недвижимости", ""], "ama": ["хозяйка; ama de casa — домохозяйка", ""], "arreglo": ["я исправляю, чиню", "arreglar"], "arreglar": ["чинить, исправлять", ""], "autobús": ["автобус", ""], "azules": ["синие", "azul"], "azul": ["синий", ""], "bajo": ["я спускаюсь", "bajar"], "bajar": ["спускаться", ""], "bar": ["бар", ""], "barrio": ["район", ""], "bebé": ["младенец; duermo como un bebé — сплю как младенец", ""], "biblioteca": ["библиотека", ""], "bloguera": ["блогер (о женщине)", "bloguero"], "bloguero": ["блогер", ""], "botes": ["баночки", "bote"], "bote": ["баночка", ""], "cafés": ["кафе (мн. ч.)", "café"], "calle": ["улица", ""], "calles": ["улицы", "calle"], "canal": ["канал", ""], "canciones": ["песни", "canción"], "canción": ["песня", ""], "cansadas": ["уставшие", "cansado"], "casas": ["дома", "casa"], "cena": ["ужин", ""], "centro": ["центр", ""], "cien": ["сто", ""], "clic": ["щёлк", ""], "clientas": ["клиентки", "clienta"], "clienta": ["клиентка", ""], "clientes": ["клиенты", "cliente"], "cliente": ["клиент", ""], "coche": ["машина", ""], "cocinas": ["кухни", "cocina"], "cocino": ["я готовлю (еду)", "cocinar"], "cocinar": ["готовить (еду)", ""], "colegio": ["школа", ""], "colores": ["цвета; de colores — разноцветные", "color"], "color": ["цвет", ""], "comida": ["еда; обед", ""], "comillas": ["кавычки", ""], "compro": ["я покупаю", "comprar"], "comprar": ["покупать", ""], "contarla": ["рассказать её", "contar"], "contenido": ["контент, содержание", ""], "corrige": ["исправь", "corregir"], "corregir": ["исправлять", ""], "cámara": ["камера", ""], "código": ["код", ""], "deberes": ["домашние задания", "deber"], "desayuno": ["завтрак", ""], "descubren": ["раскрывают, разоблачают", "descubrir"], "diarios": ["дневники", "diario"], "diario": ["дневник", ""], "dibujos": ["рисунки", "dibujo"], "dibujo": ["рисунок", ""], "diez": ["десять", ""], "directo": ["en directo — в прямом эфире", ""], "doradas": ["золотые", "dorado"], "duermen": ["спят", "dormir"], "dueños": ["владельцы", "dueño"], "enseño": ["я показываю", "enseñar"], "enseñar": ["показывать; учить", ""], "esmalte": ["лак (для ногтей)", ""], "especialidad": ["фирменное блюдо, специальность", ""], "familias": ["семьи", "familia"], "familia": ["семья", ""], "fichas": ["фишки", "ficha"], "ficha": ["фишка", ""], "fuego": ["огонь", ""], "galletas": ["печенье", "galleta"], "galleta": ["печенье", ""], "gimnasio": ["спортзал", ""], "gran": ["большой, великий", "grande"], "habitaciones": ["комнаты", "habitación"], "habitación": ["комната", ""], "hijo": ["сын; ребёнок", ""], "hijos": ["дети, сыновья", "hijo"], "historias": ["истории", "historia"], "horas": ["часы (время)", "hora"], "horno": ["духовка, печь", ""], "hotel": ["отель", ""], "inmobiliaria": ["по недвижимости (ж. р.)", "inmobiliario"], "inmobiliario": ["по недвижимости", ""], "irregulares": ["неправильные", "irregular"], "irregular": ["неправильный", ""], "leche": ["молоко", ""], "leen": ["читают", "leer"], "levantas": ["ты поднимаешь", "levantar"], "levanto": ["я поднимаю", "levantar"], "levantar": ["поднимать", ""], "llave": ["ключ", ""], "llaves": ["ключи", "llave"], "lleva": ["несёт; ведёт", "llevar"], "llevas": ["ты ведёшь, отвозишь", "llevar"], "llevo": ["я веду, отвожу", "llevar"], "llevar": ["нести; отвозить", ""], "lugar": ["место", ""], "madre": ["мать", ""], "madrid": ["Мадрид", ""], "manicura": ["маникюр", ""], "manos": ["руки", "mano"], "mantequilla": ["сливочное масло", ""], "masa": ["тесто", ""], "menos": ["меньше", ""], "mercado": ["рынок", ""], "mercados": ["рынки", "mercado"], "millón": ["миллион", ""], "moda": ["мода", ""], "muchos": ["много (м. р. мн. ч.)", "mucho"], "médico": ["врач", ""], "música": ["музыка", ""], "nata": ["сливки", ""], "nerviosas": ["нервные, взволнованные", "nervioso"], "niños": ["дети", "niño"], "niño": ["ребёнок, мальчик", ""], "noches": ["ночи; todas las noches — каждый вечер", "noche"], "normales": ["обычные", "normal"], "nueve": ["девять", ""], "nuevos": ["новые", "nuevo"], "ocho": ["восемь", ""], "oficina": ["офис", ""], "once": ["одиннадцать", ""], "pan": ["хлеб", ""], "pantalla": ["экран", ""], "paro": ["я останавливаюсь; no paro — кручусь без остановки", "parar"], "parar": ["останавливаться", ""], "pastel": ["торт, пирожное", ""], "pastelera": ["кондитер (о женщине)", "pastelero"], "pastelero": ["кондитер", ""], "pastelería": ["кондитерская", ""], "pastelerías": ["кондитерские", "pastelería"], "pasteles": ["торты, пирожные", "pastel"], "pedidos": ["заказы", "pedido"], "pedido": ["заказ", ""], "pequeño": ["маленький", ""], "pequeños": ["маленькие", "pequeño"], "perro": ["собака", ""], "pianista": ["пианист, пианистка", ""], "piano": ["пианино", ""], "pinto": ["я крашу, рисую", "pintar"], "pintar": ["красить, рисовать", ""], "piso": ["квартира", ""], "pisos": ["квартиры", "piso"], "postres": ["десерты", "postre"], "postre": ["десерт", ""], "programador": ["программист", ""], "programadora": ["программистка", "programador"], "programas": ["программы", "programa"], "programa": ["программа", ""], "propio": ["собственный", ""], "protegerme": ["защитить себя", "proteger"], "proteger": ["защищать", ""], "pruebo": ["я пробую", "probar"], "probar": ["пробовать", ""], "puertas": ["двери", "puerta"], "raras": ["странные", "raro"], "recordar": ["помнить, вспоминать", ""], "restaurante": ["ресторан", ""], "rojas": ["красные", "rojo"], "rojo": ["красный", ""], "ropa": ["одежда", ""], "rosas": ["розовые", "rosa"], "rosa": ["розовый; роза", ""], "secretos": ["секреты", "secreto"], "seguidores": ["подписчики", "seguidor"], "seguidor": ["подписчик", ""], "serie": ["сериал", ""], "sofá": ["диван", ""], "suena": ["звучит", "sonar"], "suenan": ["звучат, стучат", "sonar"], "sonar": ["звучать", ""], "tarta": ["торт", ""], "teatro": ["театр", ""], "televisión": ["телевидение", ""], "teléfono": ["телефон", ""], "temprano": ["рано", ""], "termino": ["я заканчиваю", "terminar"], "terminar": ["заканчивать", ""], "toco": ["я играю (на инструменте); трогаю", "tocar"], "trabaja": ["работает", "trabajar"], "trabajar": ["работать", ""], "trabajas": ["ты работаешь", "trabajar"], "té": ["чай", ""], "técnica": ["мастер (о женщине); técnica de uñas — мастер маникюра", "técnico"], "técnico": ["мастер, техник", ""], "uñas": ["ногти", "uña"], "uña": ["ноготь", ""], "vacaciones": ["отпуск, каникулы", ""], "vacía": ["пустая", "vacío"], "vacío": ["пустой", ""], "vacíos": ["пустые", "vacío"], "vais": ["вы идёте", "ir"], "vamos": ["мы идём; vamos al casino — идём в казино", "ir"], "vecino": ["сосед, житель", ""], "vecinos": ["соседи, жители", "vecino"], "veinte": ["двадцать", ""], "vendo": ["я продаю", "vender"], "vender": ["продавать", ""], "viajar": ["путешествовать", ""], "viajes": ["путешествия", "viaje"], "viaje": ["путешествие", ""], "visitas": ["визиты, показы", "visita"], "visita": ["визит, показ", ""], "vídeo": ["видео", ""], "vídeos": ["видео (мн. ч.)", "vídeo"]};Object.assign(DICT,DICT5);
+/* Слова дела «улики и тайны» (06.12.2026) */
+const DICT6={"bajan":["спускаются","bajar"],"bajas":["ты спускаешься","bajar"],"bolsillo":["карман",""],"cargador":["зарядка, зарядное устройство",""],"defiéndete":["защищайся","defender"],"defender":["защищать",""],"demostrarlo":["доказать это","demostrar"],"demostrar":["доказывать",""],"dinero":["деньги",""],"escuchar":["слушать",""],"honor":["честь; de honor — почётный",""],"huellas":["следы","huella"],"huella":["след",""],"juegas":["ты играешь","jugar"],"juego":["я играю","jugar"],"jugar":["играть",""],"madrugada":["время после полуночи; a las tres de la madrugada — в три часа ночи",""],"mancha":["пятно",""],"mentira":["ложь",""],"miran":["смотрят","mirar"],"permiso":["разрешение; sin permiso — без разрешения",""],"pierdes":["ты теряешь","perder"],"pierdo":["я теряю; я проигрываю","perder"],"perder":["терять; проигрывать",""],"pinta":["красит, рисует","pintar"],"pintas":["ты красишь; te pintas las uñas — ты красишь ногти","pintar"],"pista":["улика",""],"pistas":["улики","pista"],"recuerdo":["память; de recuerdo — на память",""],"series":["сериалы","serie"],"trampa":["ловушка; preguntas con trampa — каверзные вопросы",""],"vecina":["соседка","vecino"],"zapatillas":["тапочки; кроссовки","zapatilla"],"zapatilla":["тапочка; кроссовка",""],
+"cerras":["✗ неправильная форма; правильно: cierras","cerrar"],"dico":["✗ неправильная форма; правильно: digo","decir"],"dorme":["✗ неправильная форма; правильно: duerme","dormir"],"empeza":["✗ неправильная форма; правильно: empieza","empezar"],"jugo":["✗ неправильная форма; правильно: juego (jugo — это «сок»)","jugar"],"perdo":["✗ неправильная форма; правильно: pierdo","perder"],"pode":["✗ неправильная форма; правильно: puede","poder"],"podes":["✗ неправильная форма; правильно: puedes","poder"],"probo":["✗ неправильная форма; правильно: pruebo","probar"],"quere":["✗ неправильная форма; правильно: quiere","querer"],"so":["✗ неправильная форма; правильно: soy","ser"]};Object.assign(DICT,DICT6);
 const KEY="kv_mafia2_v1";
 let S={g:"f", step:0, res:{}, err:{}, dict:[]};
 /* Taller de Lengua: прогресс и словарь лежат под ником ученика ({profiles:{ник:S}}), мостик приложения отправляет их на сервер.
@@ -625,17 +680,22 @@ let C=null; // текущее задание: {key,i,tiles,built,checked}
 /* Шаги: для каждого ящика объяснение, две практики, ошибки */
 /* Taller (Оксана 24.11): рекламные первый и последний экраны («El módulo», «Mis resultados») сюда не берём; модуль начинается с главы */
 const PROMO=!window.__TALLER__;
-const STEPS=[{type:"x",box:-1,label:"El caso"}];
+/* Герой (Оксана 06.12.2026): игрок выбирает героя кнопкой; на дорожке остаётся только его шаг. Пока герой не выбран — видны все. */
+const HB=BOXES.findIndex(b=>b.id==="heroe");
+if(TLC&&Array.isArray(TLC.allowSteps)&&!TLC.lesson){const k=TLC.allowSteps.find(x=>/^heroe-\d+$/.test(x));if(k)S.hero=+k.split("-")[1];}
+function heroOn(bi,pi){return bi!==HB||S.hero==null||S.hero===pi;}
+let STEPS=[];
+function buildSteps(){STEPS=[{type:"x",box:-1,label:"El caso"}];
 if(PROMO)STEPS.unshift({type:"i",box:-3,label:"El módulo"});
 BOXES.forEach((b,bi)=>{
   STEPS.push({type:"t",box:bi,label:"Explicación"});
-  b.practice.forEach((p,pi)=>STEPS.push({type:"p",box:bi,pi,label:"Práctica "+(pi+1),key:b.id+"-"+pi}));
+  b.practice.forEach((p,pi)=>{if(heroOn(bi,pi))STEPS.push({type:"p",box:bi,pi,label:bi===HB?"Mi historia":"Práctica "+(pi+1),key:b.id+"-"+pi});});
   STEPS.push({type:"e",box:bi,label:"Mis errores",key:b.id+"-err"});
 });
-
 TALK.forEach((t,ti)=>STEPS.push({type:"h",box:-2,hb:ti,label:"Hablamos "+(ti+1)}));
 STEPS.push({type:"h",box:-2,hb:"f",label:"Mi frase"});
-if(PROMO)STEPS.push({type:"r",box:-4,label:"Mis resultados"});
+if(PROMO)STEPS.push({type:"r",box:-4,label:"Mis resultados"});}
+buildSteps();if(S.step>=STEPS.length)S.step=0;
 /* ===== Помощники ===== */
 function boxName(st){return st.box===-3?'Presentación':st.box===-1?'El texto':st.box===-2?'Hablamos con Don Verbo':st.box===-4?'Final':BOXES[st.box].name;}
 const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -670,11 +730,14 @@ function stepDone(i){const st=STEPS[i];
   if(st.type==="h") return !!S.res["talk-"+st.hb];
   if(st.type==="t") return !!S.res["t-"+st.box];
   if(st.type==="p"){const r=S.res[st.key];return r&&r.done.length>=boxOf(st).practice[st.pi].items.length;}
-  const b=boxOf(st);const all=b.practice.every((p,pi)=>stepDone(STEPS.findIndex(x=>x.key===b.id+"-"+pi)));
+  const b=boxOf(st);const pd=pi=>{const r=S.res[b.id+"-"+pi];return !!(r&&r.done.length>=b.practice[pi].items.length);};
+  const all=st.box===HB?(S.hero!=null?pd(S.hero):b.practice.some((p,pi)=>pd(pi))):b.practice.every((p,pi)=>pd(pi));
   return all && !(S.err[b.id]||[]).length;}
 
 /* ===== Награды ===== */
 const TITLE={f:"Guardiana del armario",m:"Guardián del armario"};
+function heroDone(){if(S.hero==null)return false;const r=S.res["heroe-"+S.hero];return !!(r&&r.done.length>=BOXES[HB].practice[S.hero].items.length);}
+function heroTitle(){return S.hero==null?"":G(BOXES[HB].practice[S.hero].htitle);}
 function errIndex(bi){return STEPS.findIndex(s=>s.type==="e"&&s.box===bi);}
 function stats(){
   let pts=0;Object.keys(S.res).forEach(k=>{const r=S.res[k];if(r&&r.ok)pts+=r.ok.length;});
@@ -690,7 +753,7 @@ function render(){
   h+='<div class="row between"><div class="seg" role="group" aria-label="Soy"><button data-g="f" aria-pressed="'+(S.g==="f")+'">Soy ella</button><button data-g="m" aria-pressed="'+(S.g==="m")+'">Soy él</button></div>'+
      '<div class="row"><button class="btn ghost small" data-open="toc">Содержание</button><button class="btn ghost small" data-open="chuleta">Chuleta</button><button class="btn ghost small" data-open="dict">Mi diccionario ('+S.dict.length+')</button></div></div>';
   const X=stats();
-  h+='<div class="stats"><span class="stat" title="Puntos: respuestas correctas a la primera">✦ <b>'+X.pts+'</b> puntos</span><span class="stat" title="Pasos de práctica terminados">★ <b>'+X.stars+'</b> estrellas</span><button class="stat" data-open="cuaderno" style="cursor:pointer" title="Sellos de Don Verbo">◉ <b>'+X.seals+'</b> de '+BOXES.length+' sellos · Mi cuaderno dorado</button></div>';
+  h+='<div class="stats"><span class="stat" title="Puntos: respuestas correctas a la primera">✦ <b>'+X.pts+'</b> puntos</span><span class="stat" title="Pasos de práctica terminados">★ <b>'+X.stars+'</b> estrellas</span><button class="stat" data-open="cuaderno" style="cursor:pointer" title="Sellos de Don Verbo">◉ <b>'+X.seals+'</b> de '+BOXES.length+' sellos · 🔎 '+CLUES.filter((c,ci)=>errIndex(ci)>=0&&stepDone(errIndex(ci))).length+' de '+CLUES.length+' pistas · Mi cuaderno dorado</button>'+(heroDone()?'<span class="stat">🏅 <b>'+esc(heroTitle())+'</b></span>':'')+'</div>';
   h+=pathHtml();
   const st=STEPS[S.step];
   h+= st.type==="i"?introHtml(): st.type==="r"?resultsHtml(): st.type==="x"?chapterHtml(): st.type==="h"?talkHtml(st): st.type==="t"?theoryHtml(st): practiceHtml(st);
@@ -723,7 +786,7 @@ function navHtml(){
   return '<div class="nav"><button class="btn ghost" data-act="prev"'+(S.step===0?' disabled':'')+'>← Atrás</button><button class="btn ghost" data-act="nextstep"'+(S.step===STEPS.length-1?' disabled':'')+'>Siguiente →</button></div>';
 }
 function counts(){
-  let ex=0,pr=0;BOXES.forEach(b=>b.practice.forEach(p=>{pr++;ex+=p.items.length;}));
+  let ex=0,pr=0;BOXES.forEach((b,bi)=>b.practice.forEach((p,pi)=>{if(bi===HB&&pi!==(S.hero==null?0:S.hero))return;pr++;ex+=p.items.length;}));
   const tq=TALK.reduce((n,b)=>n+b.qs.length,0);
   return {boxes:BOXES.length,pr,ex,tq,steps:STEPS.length};
 }
@@ -819,6 +882,12 @@ function theoryHtml(st){
   h+='<p class="dv">'+tap(t.dv)+'</p><p class="ru">'+t.ru+'</p>';
   h+='<div class="examples">'+t.ex.map(e=>'<div>'+tap(e)+'</div>').join("")+'</div>';
   h+='<p class="es">'+tap(t.es)+'</p><div class="tip">'+t.tip+'</div>';
+  if(st.box===HB){
+    h+='<h3 class="title" style="margin-top:6px">Elijo a mi héroe</h3><div class="tiles" style="flex-direction:column;align-items:stretch">'+
+      b.practice.map((p,pi)=>'<button class="tile" data-hero="'+pi+'" aria-pressed="'+(S.hero===pi)+'" style="text-align:left'+(S.hero===pi?';background:var(--lilac-soft);border-color:var(--lilac);font-weight:800':'')+'">'+(S.hero===pi?'✓ ':'')+'Soy '+esc(G(p.title).toLowerCase())+'</button>').join("")+'</div>';
+    if(S.hero!=null) h+='<p class="meta">Твой герой выбран. Сменить — нажми другого.</p><button class="btn gold" data-act="theorydone">Mi historia →</button>';
+    return h+'</section>';
+  }
   h+='<button class="btn gold" data-act="theorydone">Entendido · A practicar →</button></section>';
   return h;
 }
@@ -838,7 +907,7 @@ function practiceHtml(st){
     if(idx<0 && !(C&&C.key===st.key&&C.checked)){
       h+='<p class="title">¡Hecho! '+r.ok.length+' de '+items.length+' a la primera.</p>';
       if(b.practice[st.pi].story) h+='<div class="story" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18px"><span class="meta">Tu texto</span><br>'+items.map(x=>tap(x[1])).join(" ")+'</div>';
-      if(b.practice[st.pi].type==="free") h+='<div class="story" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18px"><span class="meta">Tu historia · cuéntala en voz alta</span><br>'+tap(b.practice[st.pi].items.map((x,k)=>G(x[0]).replace("___",(S.story||{})[st.key+"-"+k]||"…")).join(" "))+'</div>';
+      if(b.practice[st.pi].type==="free"){const FP=b.practice[st.pi];h+='<div class="story" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18px"><span class="meta">Tu historia · cuéntala en voz alta</span><br>'+tap(FP.items.map((x,k)=>G(x[0]).replace("___",(S.story||{})[st.key+"-"+k]||"…")).join(" "))+'</div>'+(FP.secret?'<div class="story" style="background:#2b2433;color:#f6efe0;border-radius:12px;padding:14px;font-size:17px"><span class="meta" style="color:#d9c9f0">🤫 Mi secreto · defiéndelo en la mesa</span><br>'+tap(FP.secret)+'</div>':'')+(FP.htitle?'<div class="titlebadge">🏅 ¡Eres «'+esc(G(FP.htitle))+'»!<br><span class="meta">Твоя история готова. С ней ты идёшь за стол.</span></div>':'');}
       if(b.practice[st.pi].type==="gaptext"||b.practice[st.pi].type==="typetext") h+='<div class="story" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18px"><span class="meta">El texto completo</span><br>'+fillGap(b.practice[st.pi])+'</div>';
       h+='<div class="row"><button class="btn" data-act="nextstep">Siguiente paso →</button><button class="btn ghost" data-act="redo">Repetir este paso</button></div></section>';
       return h;
@@ -849,7 +918,7 @@ function practiceHtml(st){
     if(!q.length && !(C&&C.key===st.key&&C.checked)){
       const pend=b.practice.some((p,pi)=>!stepDone(STEPS.findIndex(x=>x.key===b.id+"-"+pi)));
       h+='<p class="title">'+(pend?'Aquí aparecen tus errores de esta caja.':'¡Sin errores! Caja terminada.')+'</p>';
-      if(!pend) h+='<div class="seals"><div class="seal on"><span class="stamp">'+(st.box+1)+'</span>Don Verbo pone su sello en tu cuaderno: <b>'+esc(b.name)+'</b></div></div>'+(stats().seals===BOXES.length?'<div class="titlebadge">¡Eres «'+TITLE[S.g]+'»!<br><span class="meta">Todas las cajas del módulo tienen sello.</span></div>':'');
+      if(!pend) h+='<div class="seals"><div class="seal on"><span class="stamp">'+(st.box+1)+'</span>Don Verbo pone su sello en tu cuaderno: <b>'+esc(b.name)+'</b></div></div>'+(CLUES[st.box]?'<div class="story" style="background:#fff8e6;border:2px dashed var(--gold);border-radius:12px;padding:14px;font-size:17px"><span class="meta">🔎 Nueva pista en tu cuaderno · '+esc(CLUES[st.box].t)+'</span><br>'+tap(CLUES[st.box].d)+'<br><span class="meta">Habla de: '+esc(CLUES[st.box].w)+'</span></div>':'')+(stats().seals===BOXES.length?'<div class="titlebadge">¡Eres «'+TITLE[S.g]+'»!<br><span class="meta">Todas las cajas del módulo tienen sello.</span></div>':'');
       h+='<p class="meta">Всё, в чём ошибся в практике этой коробки, возвращается сюда, пока не ответишь верно.</p>';
       h+='<button class="btn" data-act="nextstep">Siguiente paso →</button></section>';return h;
     }
@@ -859,7 +928,7 @@ function practiceHtml(st){
   h+='<span class="who">'+esc(P.who)+'</span>';
   if(P.note) h+='<div class="tip">'+P.note+'</div>';
   if(type==="free"){
-    if(P.legend&&C.i===0&&!C.checked) h+='<div class="story" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:17px;line-height:1.7"><span class="meta">La historia de tu héroe</span><br>'+tap(P.legend)+'</div>';
+    if(P.legend&&C.i===0&&!C.checked) h+='<div class="story" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:17px;line-height:1.7"><span class="meta">La historia de tu héroe</span><br>'+tap(P.legend)+'</div>'+(P.secret?'<div class="story" style="background:#2b2433;color:#f6efe0;border-radius:12px;padding:14px;font-size:17px;line-height:1.7"><span class="meta" style="color:#d9c9f0">🤫 Mi secreto · solo para mí</span><br>'+tap(P.secret)+'</div>':'');
     const parts=G(item[0]).split("___");const mine=(S.story||{})[st.key+"-"+C.i];
     h+='<p class="q">'+tap(parts[0])+'<span class="v">'+(C.checked&&mine?esc(mine):"_____")+'</span>'+tap(parts[1]||"")+'</p>';
     if(!C.checked) h+='<div class="tiles" style="flex-direction:column;align-items:flex-start">'+C.opts.map(o=>'<button class="tile" data-pick="'+esc(o)+'">'+esc(o)+'</button>').join("")+'</div>';
@@ -921,6 +990,7 @@ function practiceHtml(st){
       h+='<div class="row"><button class="btn" data-act="check"'+(C.built.length?'':' disabled')+'>Comprobar</button><button class="btn ghost" data-act="clear">Borrar</button></div>';
     } else { h+=verdict(C.ok,Array.isArray(item[1])?(C.ok?item[1][C.match]:item[1].join("  ·  ")):item[1]); }
   }
+  if(C.checked&&st.type==="p"&&type!=="free") h+='<p style="margin:2px 0 0;font:800 17px var(--body);color:'+(C.ok?'var(--ok)':'#b4533c')+'">'+(C.ok?'✦ +1 punto':'✦ Este punto se pierde. Volverá en «Mis errores».')+'</p>';
   if(C.checked) h+='<button class="btn" data-act="next">Siguiente →</button>';
   return h+'</section>';
 }
@@ -999,6 +1069,8 @@ function openLayer(kind){
     h+='<p class="meta">Балл — за каждый ответ с первой попытки. Звезда — за пройденный шаг практики. Печать Дона Вербо — за коробку, когда в «Mis errores» пусто.</p>';
     h+='<div class="stats"><span class="stat">✦ <b>'+X.pts+'</b> puntos</span><span class="stat">★ <b>'+X.stars+'</b> estrellas</span></div>';
     h+='<div class="seals">'+BOXES.map((b,bi)=>{const on=stepDone(errIndex(bi));return '<div class="seal'+(on?' on':'')+'"><span class="stamp">'+(bi+1)+'</span>'+esc(b.name)+'</div>';}).join("")+'</div>';
+    if(S.hero!=null) h+=heroDone()?'<div class="titlebadge">🏅 «'+esc(heroTitle())+'»<br><span class="meta">Tu héroe</span></div>':'<p class="meta">Пройди историю своего героя до конца — получишь звание «'+esc(heroTitle())+'».</p>';
+    h+='<h3 class="title">🔎 Mis pistas</h3><p class="meta">Каждая тема с печатью открывает улику.</p>'+CLUES.map((c,ci)=>{const on=errIndex(ci)>=0&&stepDone(errIndex(ci));return on?'<div class="story" style="background:#fff8e6;border:1px solid var(--gold);border-radius:12px;padding:12px;margin:6px 0"><b>'+esc(c.t)+'</b><br>'+tap(c.d)+'<br><span class="meta">Habla de: '+esc(c.w)+'</span></div>':'<div class="story" style="border:1px dashed var(--line);border-radius:12px;padding:12px;margin:6px 0;color:var(--muted,#888)">🔒 Pista '+(ci+1)+' · se abre con el sello de «'+esc(BOXES[ci].name.split(" · ")[0])+'»</div>';}).join("");
     h+= X.seals===BOXES.length ? '<div class="titlebadge">«'+TITLE[S.g]+'»<br><span class="meta">Título de Don Verbo</span></div>' : '<p class="meta">Собери все '+BOXES.length+' печатей — и Дон Вербо даст тебе звание.</p>';
   } else {
     h+='<div class="row between"><h2 class="title">Mi diccionario</h2><button class="btn ghost small" data-close="1">Cerrar</button></div>';
@@ -1037,6 +1109,7 @@ document.addEventListener("click",e=>{
   if(el.dataset.act==="closemodule"){try{window.parent.postMessage({kurs:"mafia2",action:"close"},location.origin);}catch(e){}return;}
   const st=STEPS[S.step];
   if(el.dataset.g){S.g=el.dataset.g;C=null;}
+  else if(el.dataset.hero!==undefined){S.hero=+el.dataset.hero;S.res["t-"+HB]=1;buildSteps();S.step=STEPS.findIndex(x=>x.key==="heroe-"+S.hero);C=null;window.scrollTo({top:0});}
   else if(el.dataset.step!==undefined){stopA();S.step=+el.dataset.step;C=null;document.getElementById("layer").innerHTML="";window.scrollTo({top:0});}
   else if(el.dataset.tile!==undefined){const t=+el.dataset.tile;if(!C.built.includes(t))C.built.push(t);}
   else if(el.dataset.un!==undefined){if(!C.checked)C.built.splice(+el.dataset.un,1);}
