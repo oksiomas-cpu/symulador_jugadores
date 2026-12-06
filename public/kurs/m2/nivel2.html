@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Módulo 2 · Nivel 2 · Mis verbos</title>
+<title>Módulo 2 · Adultos · Mis verbos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -212,6 +212,13 @@ tr.yo td{background:var(--theory-soft);font-weight:800}
 .pl-r[aria-pressed="true"]{background:var(--lilac-soft);color:var(--ink)}
 .cmp{text-decoration:underline;text-decoration-color:var(--talk);text-decoration-thickness:3px;text-underline-offset:5px}
 .chapter p.part{font:400 22px var(--display);color:var(--gold);margin-top:18px}
+.lb{display:inline-block;border-radius:6px;padding:0 6px;font-weight:700;font-size:.95em}
+.lbq{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}
+.lbc{display:inline-flex;flex-direction:column;align-items:center;border:2px dashed transparent;border-radius:10px;padding:4px 8px;background:rgba(255,255,255,.6)}
+.lbc.cur{border-color:var(--lilac);border-style:solid;background:var(--lilac-soft)}
+.lbt{font-size:20px}.lbn{font:700 11px var(--body);letter-spacing:.02em;text-transform:uppercase;min-height:14px;margin-top:2px}
+.omit{color:var(--muted)}
+.lbbtn{display:inline-flex;flex-direction:column;align-items:flex-start;border-width:2px}
 </style>
 </head>
 <body>
@@ -219,268 +226,165 @@ tr.yo td{background:var(--theory-soft);font-weight:800}
 <div id="layer"></div>
 <script>
 /* ===== Данные ===== */
+/* Окно 2, ступень 2 — отработка переписана 06.12.2026 после прохождения Оксаной.
+   Решение Оксаны: правильные -ar/-er/-ir не делим на три одинаковых блока (в «я» всё на -o, в «ты» -as / -es);
+   части предложения — с названиями и цветом, как в Taller de sintagmas; сборка ответа из плашек — один раз на окно;
+   в каждом блоке своя механика, без повторов. */
+const LBL = {
+  S:  {n:"Sujeto",              q:"¿quién?",    c:"#3b6fb6", bg:"#e3ecf8"},
+  V:  {n:"Verbo",               q:"¿qué hace?", c:"#a8761c", bg:"#f6ead2"},
+  CD: {n:"Complemento directo", q:"¿qué?",      c:"#3f8a5a", bg:"#e1f0e6"},
+  CCL:{n:"CC de lugar",         q:"¿dónde?",    c:"#7a52b3", bg:"#ece4f7"},
+  CCT:{n:"CC de tiempo",        q:"¿cuándo?",   c:"#c2652a", bg:"#f8e6d8"},
+  CCM:{n:"CC de modo",          q:"¿cómo?",     c:"#b8487a", bg:"#f6e1ea"}
+};
+const LBL_ORDER = ["S","V","CD","CCL","CCT","CCM"];
 const BOXES = [
- {id:"suj", name:"SUJETO Y PREDICADO · ¿quién? ¿qué hace?", distract:[],
-  theory:{dv:"— ¿Quién prepara el caramelo? Tú. Lo dice la -o — dice Don Verbo.",
-    ru:"В каждой фразе есть <b>кто</b> (sujeto) и <b>что делает</b> (predicado). Главное в «что делает» — глагол. После глагола идёт <b>что</b> делаю и <b>где, когда, как</b>: <i>Preparo <u>caramelo</u> <u>en la olla</u></i>. «Кто» часто не говорят вслух: его выдаёт окончание глагола. <b>-o</b> — я, <b>-as / -es</b> — ты, <b>-a / -e</b> — он, она (например, Дон Вербо).",
-    ex:["Preparo caramelo en la olla. → ¿Quién? Yo: -o.","¿Bebes chocolate? → ¿Quién? Tú: -es.","Don Verbo corta el final. → ¿Quién? Él."],
-    es:"¿Quién? ¿Qué hace? ¿Qué? ¿Dónde? ¿Cuándo?",
-    tip:"Говори длинно: не «Preparo», а «Preparo caramelo en la olla». Минимум — глагол + что + где или когда."},
+ {id:"frase", name:"SUJETO, PREDICADO Y COMPLEMENTOS · ¿quién? ¿qué hace? ¿qué? ¿dónde? ¿cuándo? ¿cómo?", distract:[],
+  theory:{dv:"— Preparo caramelo en la olla. ¿Quién lo hace? Tú. ¿Qué haces? Preparas. ¿Qué preparas? Caramelo. ¿Dónde? En la olla —dice Don Verbo.",
+    ru:"У каждой части предложения есть имя и свой цвет. Все вопросы задаём <b>от глагола</b>.<br>"+
+      '<span class="lb" style="background:#e3ecf8;color:#3b6fb6">Sujeto</span> — <b>кто</b> делает (¿quién?). О себе его часто не говорят: окончание <b>-o</b> уже значит «я». Тогда пишем его в скобках серым: <i>(yo)</i>.<br>'+
+      '<span class="lb" style="background:#f6ead2;color:#a8761c">Verbo</span> — <b>что делает</b> (¿qué hace?). Глагол — сердце <b>predicado</b>: predicado — это глагол и всё, что от него зависит, то есть всё, кроме sujeto.<br>'+
+      '<span class="lb" style="background:#e1f0e6;color:#3f8a5a">Complemento directo</span> — вопрос от глагола <b>¿qué?</b>: то, на что сразу направлено действие. <i>Preparo → ¿qué? → caramelo.</i><br>'+
+      'Complementos circunstanciales — обстоятельства: '+
+      '<span class="lb" style="background:#ece4f7;color:#7a52b3">CC de lugar</span> (¿dónde? ¿adónde?), '+
+      '<span class="lb" style="background:#f8e6d8;color:#c2652a">CC de tiempo</span> (¿cuándo?), '+
+      '<span class="lb" style="background:#f6e1ea;color:#b8487a">CC de modo</span> (¿cómo?).',
+    ex:["(yo) Preparo · caramelo · en la olla. → Sujeto · Verbo · CD · CC de lugar","Esta noche · (yo) leo · una tarjeta. → CC de tiempo · Sujeto · Verbo · CD","Don Verbo · corta · la tarjeta · con cuidado. → Sujeto · Verbo · CD · CC de modo"],
+    es:"Sujeto + Predicado (verbo + CD + CC).",
+    tip:"Сначала найди глагол. Потом спрашивай от него: ¿quién? → sujeto; ¿qué? → CD; ¿dónde? ¿cuándo? ¿cómo? → обстоятельства."},
   practice:[
-      {title:"¿Quién? ¿Qué hace? ¿Qué?", type:"parts", who:"Mira la frase", note:"Три шага: кто делает (смотри на окончание глагола) → где глагол → что идёт после глагола.", items:[
-    [["Preparo","caramelo","en la olla."],"yo",0,1,"¿Qué preparo?"],
-    [["Don Verbo","corta","el final","con su batidor."],"él / ella",1,2,"¿Qué corta?"],
-    [["¿Bebes","chocolate","en la cocina?"],"tú",0,2,"¿Dónde?"],
-    [["Abro","la ventana","despacio."],"yo",0,1,"¿Qué abro?"],
-    [["Esta noche","escribo","una frase","en el cuaderno."],"yo",1,3,"¿Dónde escribo?"],
-    [["¿Tienes","miedo?"],"tú",0,1,"¿Qué tienes?"],
-    [["Pongo","la olla","en la mesa."],"yo",0,2,"¿Dónde?"],
-    [["La tarjeta","huele","a chocolate."],"él / ella",1,2,"¿A qué huele?"],
-    [["Estoy","en la cocina de Don Verbo."],"yo",0,1,"¿Dónde estoy?"],
-    [["Ahora","quieres","un chocolate."],"tú",1,2,"¿Qué quieres?"],
-    [["Mañana","vuelvo","a la cocina."],"yo",1,2,"¿Adónde vuelvo?"],
-    [["Mezclo","el caramelo","con una cuchara."],"yo",0,2,"¿Con qué?"]]},
-   {title:"Frase larga: verbo + qué + dónde", who:"Don Verbo: ¿Qué haces? Responde con una frase larga.", note:"Собери длинную фразу о себе: глагол в форме «я» + что + где или когда. Лишние формы глагола среди плашек — ловушки.", items:[
-    [["preparar","caramelo","en la olla"],"Preparo caramelo en la olla.",null,["preparar","preparas","prepara"]],
-    [["beber","chocolate","en la cocina"],"Bebo chocolate en la cocina.",null,["beber","bebes","bebe"]],
-    [["abrir","la ventana","despacio"],"Abro la ventana despacio.",null,["abrir","abres","abre"]],
-    [["escribir","una frase","en el cuaderno"],"Escribo una frase en el cuaderno.",null,["escribir","escribes","escribe"]],
-    [["tomar","una cuchara","de la mesa"],"Tomo una cuchara de la mesa.",null,["tomar","tomas","toma"]],
-    [["comer","chocolate","esta noche"],["Esta noche como chocolate.","Como chocolate esta noche."],null,["comer","comes","come"]],
-    [["leer","la tarjeta","en voz alta"],"Leo la tarjeta en voz alta.",null,["leer","lees","lee"]],
-    [["responder","a Don Verbo","en español"],"Respondo a Don Verbo en español.",null,["responder","respondes","responde"]],
-    [["aprender","español","en la cocina"],"Aprendo español en la cocina.",null,["aprender","aprendes","aprende"]],
-    [["estar","en la cocina","con Don Verbo"],"Estoy en la cocina con Don Verbo.",null,["soy","estás","hay"]],
-    [["buscar","el final","en la tarjeta"],"Busco el final en la tarjeta.",null,["buscar","buscas","busca"]],
-    [["mezclar","el caramelo","con una cuchara"],"Mezclo el caramelo con una cuchara.",null,["mezclar","mezclas","mezcla"]]]}
+   {title:"Nombra las partes de la frase", type:"label", who:"Mira la frase: ¿qué es cada parte?", note:"Сначала глагол, потом остальные части по порядку. Для подсвеченной части выбери её имя — подсказка в вопросе на кнопке.", items:[
+    [["(yo)","S"],["Preparo","V"],["caramelo","CD"],["en la olla.","CCL"]],
+    [["Don Verbo","S"],["corta","V"],["la tarjeta","CD"],["con cuidado.","CCM"]],
+    [["Esta noche","CCT"],["(yo)","S"],["leo","V"],["una tarjeta","CD"],["en la cocina.","CCL"]],
+    [["(yo)","S"],["Mezclo","V"],["el caramelo","CD"],["despacio.","CCM"]],
+    [["(tú)","S"],["¿Bebes","V"],["chocolate","CD"],["por la noche?","CCT"]],
+    [["Una nube blanca","S"],["entra","V"],["por la ventana.","CCL"]],
+    [["(yo)","S"],["Escribo","V"],["una frase","CD"],["en el cuaderno.","CCL"]],
+    [["Mañana","CCT"],["(yo)","S"],["abro","V"],["el armario.","CD"]],
+    [["Don Verbo","S"],["pregunta","V"],["en voz baja.","CCM"]],
+    [["(yo)","S"],["Aprendo","V"],["los verbos","CD"],["rápido.","CCM"]],
+    [["El caramelo","S"],["sube","V"],["en la olla.","CCL"]],
+    [["Ahora","CCT"],["(yo)","S"],["tengo","V"],["una taza","CD"],["en la mano.","CCL"]]]},
+   {title:"¿Qué parte falta? · pregunta → parte de la frase", type:"choice", who:"Don Verbo pregunta: elige la parte que responde", note:"Вопрос от глагола подсказывает, какая часть нужна в пропуске: ¿qué? — CD, ¿dónde? — место, ¿cuándo? — время, ¿cómo? — образ действия, ¿quién? — sujeto.", items:[
+    ["¿Cuándo? → Preparo caramelo ___.","esta noche",["esta noche","en la olla","despacio"],"CC de tiempo"],
+    ["¿Dónde? → Bebo chocolate ___.","en la cocina",["en la cocina","por la mañana","rápido"],"CC de lugar"],
+    ["¿Cómo? → Abro la puerta ___.","despacio",["despacio","mañana","detrás de la nevera"],"CC de modo"],
+    ["¿Qué? → Tomo ___ de la mesa.","una cuchara",["una cuchara","ahora","con calma"],"Complemento directo"],
+    ["¿Quién? → ___ corta el final.","Don Verbo",["Don Verbo","Por la noche","En la mesa"],"Sujeto"],
+    ["¿Adónde? → Mañana vuelvo ___.","a la cocina",["a la cocina","despacio","el cuaderno"],"CC de lugar"],
+    ["¿Cuándo? → ___ leo una tarjeta.","ahora",["ahora","aquí","bien"],"CC de tiempo"],
+    ["¿Qué? → Escribo ___ en el cuaderno.","una palabra",["una palabra","por la tarde","con cuidado"],"Complemento directo"],
+    ["¿Cómo? → Don Verbo habla ___.","en voz alta",["en voz alta","en el palacio","esta mañana"],"CC de modo"],
+    ["¿Dónde? → ___ hay una puerta pequeña.","detrás de la nevera",["detrás de la nevera","de repente","una taza"],"CC de lugar"],
+    ["¿Qué? → Pongo ___ en la mesa.","la olla",["la olla","hoy","mal"],"Complemento directo"],
+    ["¿Cuándo? → Cierro el cuaderno ___.","a medianoche",["a medianoche","en la mesa","despacio"],"CC de tiempo"]]}
   ]},
- {id:"ar", name:"-AR · preparo, preparas", distract:[],
-  theory:{dv:"— ¿Qué preparas? — pregunta Don Verbo.",
-    ru:"Глаголы на <b>-ar</b> — Карамельное королевство. Отрезаешь <b>-ar</b>, остаётся основа: <i>prepar-</i>. Дон Вербо спрашивает тебя на «ты»: основа + <b>-as</b> — <i>preparas</i>. Ты отвечаешь о себе: основа + <b>-o</b> — <i>preparo</i>.",
-    ex:["preparar → ¿preparas? → preparo","tomar → ¿tomas? → tomo","hablar → ¿hablas? → hablo"],
-    es:"-ar: tú → -as, yo → -o.",
-    tip:"В ответе тот же глагол, что в вопросе, но с другим окончанием: <i>¿preparas? → preparo</i>. Среди плашек ловушки: форма «ты» (preparas), «он, она» (prepara) и словарная форма (preparar)."},
+ {id:"reg", name:"PRESENTE REGULAR · -ar, -er, -ir · yo: -o · tú: -as / -es", distract:[],
+  theory:{dv:"— Con «yo», en los tres reinos, el final es el mismo: -o —dice Don Verbo—. Conmigo, con «tú», cambia: preparas, bebes, abres.",
+    ru:"В форме <b>«я»</b> у всех правильных глаголов одно окончание: <b>-o</b> — preparo, bebo, abro. Поэтому по форме «я» не видно, из какого королевства глагол: <i>bebo</i> — это <i>beber</i>, а не «bebar». Глагол нужно узнать (или нажать на слово — словарь подскажет).<br>В форме <b>«ты»</b> групп всего две: глаголы на <b>-ar</b> → <b>-as</b> (preparas); глаголы на <b>-er</b> и на <b>-ir</b> → <b>-es</b> (bebes, abres).<br>Как работать: узнай словарную форму → отрежь -ar / -er / -ir → поставь <b>-o</b> (я) или <b>-as / -es</b> (ты).",
+    ex:["preparar → prepar- → preparo · preparas","beber → beb- → bebo · bebes","abrir → abr- → abro · abres"],
+    es:"yo: -o · tú: -as (-ar) / -es (-er, -ir)",
+    tip:"Ловушка: comes, bebes, abres, vives — все на -es, а словарные формы разные: comer, beber, abrir, vivir."},
   practice:[
-   {title:"Responde: ¿preparas? → preparo", who:"Don Verbo pregunta (tú) · tú respondes (yo)", note:"Ответь о себе полной фразой. Подсказка 📖 — из истории.", items:[
-    ["¿Qué preparas?","Preparo caramelo en la olla.","📖 caramelo en la olla",["preparas","prepara","preparar"]],
-    ["¿Qué tomas?","Tomo una cuchara de oro.","📖 una cuchara de oro",["tomas","toma","tomar"]],
-    ["¿Cómo mezclas el caramelo?","Mezclo el caramelo despacio.","📖 despacio",["mezclas","mezcla","mezclar"]],
-    ["¿Qué buscas?","Busco el final del verbo.","📖 el final del verbo",["buscas","busca","buscar"]],
-    ["¿Con quién hablas español?","Hablo español con Don Verbo.","📖 con Don Verbo",["hablas","habla","hablar"]],
-    ["¿A quién preguntas?","Pregunto a Don Verbo.","📖 a Don Verbo",["preguntas","pregunta","preguntar"]],
-    ["¿Qué miras?","Miro la olla de caramelo.","📖 la olla de caramelo",["miras","mira","mirar"]],
-    ["¿Dónde estudias español?","Estudio español en la cocina.","📖 en la cocina",["estudias","estudia","estudiar"]]]},
-   {title:"Pregunta: preparo → ¿preparas?", who:"Don Verbo habla de él (yo) · tú preguntas (tú)", note:"Дон Вербо рассказывает о себе — окончание <b>-o</b>. Спроси его на «ты» — окончание <b>-as</b>. Подсказка ❓ — каким словом начать вопрос.", items:[
-    ["— Preparo chocolate.","¿Qué preparas?","❓ ¿Qué…?",["preparo","prepara"]],
-    ["— Tomo un batidor de oro.","¿Qué tomas?","❓ ¿Qué…?",["tomo","toma"]],
-    ["— Busco una tarjeta.","¿Qué buscas?","❓ ¿Qué…?",["busco","busca"]],
-    ["— Hablo con los verbos.","¿Con quién hablas?","❓ ¿Con quién…?",["hablo","habla"]],
-    ["— Mezclo el caramelo con una cuchara.","¿Con qué mezclas el caramelo?","❓ ¿Con qué…?",["mezclo","mezcla"]],
-    ["— Miro la ventana.","¿Qué miras?","❓ ¿Qué…?",["miro","mira"]],
-    ["— Corto los finales con mi batidor.","¿Con qué cortas los finales?","❓ ¿Con qué…?",["corto","corta"]],
-    ["— Estudio los verbos en mi palacio.","¿Dónde estudias los verbos?","❓ ¿Dónde…?",["estudio","estudia"]]]}
+   {title:"¿Qué verbo es? · bebo → beber", type:"choice", who:"Mira la forma y elige el verbo del diccionario", note:"Окончание «я» (-o) у всех одно, а «ты» на -es бывает и у -er, и у -ir. Выбери настоящую словарную форму. Не уверен — нажми на слово.", items:[
+    ["Bebo un vaso de agua. → ___","beber",["bebar","beber","bebir"]],
+    ["Vivo cerca del mar. → ___","vivir",["vivar","viver","vivir"]],
+    ["Como una galleta. → ___","comer",["comar","comer","comir"]],
+    ["Abro la caja dorada. → ___","abrir",["abrar","abrer","abrir"]],
+    ["¿Escribes en ruso? → ___","escribir",["escribar","escriber","escribir"]],
+    ["¿Aprendes palabras nuevas? → ___","aprender",["aprendar","aprender","aprendir"]],
+    ["Corto el pan. → ___","cortar",["cortar","corter","cortir"]],
+    ["¿Lees el cuaderno? → ___","leer",["lear","leer","leir"]],
+    ["Subo a la torre. → ___","subir",["subar","suber","subir"]],
+    ["¿Buscas una tarjeta? → ___","buscar",["buscar","buscer","buscir"]],
+    ["Respondo a Don Verbo. → ___","responder",["respondar","responder","respondir"]],
+    ["¿Recibes cartas? → ___","recibir",["recibar","reciber","recibir"]]]},
+   {title:"Texto: (infinitivo) → yo o tú", type:"typetext", who:"Don Verbo y tú en la cocina: escribe la forma", note:"Кто говорит — видно по тексту: о себе — форма «я» (-o); Дону Вербо или Дон Вербо тебе — форма «ты» (-as / -es). Пиши только глагол.",
+    text:"—¿Qué ___ en el cuaderno? —pregunta Don Verbo.\n—___ una tarjeta nueva. ___ «cantar»… y ___ una canción.\n—¿Y ___ la canción?\n—Sí, la ___.\n—¿Y ahora ___ algo?\n—___ agua fría y ___ una galleta.\n—¿Dónde ___ tú?\n—___ en mi casa, pero ___ aquí, en tu cocina.",
+    items:[["buscar","buscas"],["buscar","busco"],["leer","leo"],["cantar","canto"],["comprender","comprendes"],["comprender","comprendo"],["beber","bebes"],["beber","bebo"],["comer","como"],["vivir","vives"],["vivir","vivo"],["escribir","escribo"]]},
+   {title:"¿Correcto o no? · -o, -as, -es", type:"detect2", who:"Don Verbo y tú hablan: ¿la forma está bien?", note:"Проверь окончание: «я» → -o; «ты» → -as у глаголов на -ar, -es у глаголов на -er и -ir.", items:[
+    ["¿Comas pan por la mañana?","¿Comes pan por la mañana?","¿Come pan por la mañana?"],
+    ["Abro la puerta de la nevera.",null],
+    ["¿Escribas en el cuaderno?","¿Escribes en el cuaderno?","¿Escribe en el cuaderno?"],
+    ["Yo preparas té.","Yo preparo té.","Yo prepara té."],
+    ["¿Bailas conmigo?",null],
+    ["¿Vivas cerca de aquí?","¿Vives cerca de aquí?","¿Vive cerca de aquí?"],
+    ["Leo despacio.",null],
+    ["¿Tomes azúcar?","¿Tomas azúcar?","¿Toma azúcar?"],
+    ["Aprendo una palabra cada noche.",null],
+    ["Yo subes la escalera.","Yo subo la escalera.","Yo sube la escalera."],
+    ["¿Corres a la ventana?",null],
+    ["¿Miras el reloj?",null]]}
   ]},
- {id:"er", name:"-ER · bebo, bebes", distract:[],
-  theory:{dv:"— ¿Qué bebes? — pregunta Don Verbo.",
-    ru:"Глаголы на <b>-er</b> — Шоколадное королевство. Отрезаешь <b>-er</b>: <i>beb-</i>. Вопрос на «ты»: основа + <b>-es</b> — <i>bebes</i>. Ответ о себе: основа + <b>-o</b> — <i>bebo</i>. Окончание «я» то же, что у -ar: <b>-o</b>.",
-    ex:["beber → ¿bebes? → bebo","comer → ¿comes? → como","aprender → ¿aprendes? → aprendo"],
-    es:"-er: tú → -es, yo → -o.",
-    tip:"Сравни с -ar: <i>¿preparas?</i>, но <i>¿bebes?</i> В вопросе гласная другая, а в ответе о себе — снова <b>-o</b>."},
+ {id:"irreg", name:"IRREGULARES · tengo, hago, pienso, puedo, voy, sé", distract:[],
+  theory:{dv:"— Estos verbos cambian por dentro —dice Don Verbo—. Pero el final, casi siempre, es -o.",
+    ru:"Шкафчик Дона Вербо: три полки и шкатулка.<br><b>Полка «-go»</b> — «g» появляется только в «я»: tengo, hago, pongo, salgo. В «ты» глагол снова обычный: haces, pones, sales (а tener ещё и меняет e → ie: tienes).<br><b>Полка «e → ie»</b> — и в «я», и в «ты»: pienso / piensas, quiero / quieres, empiezo / empiezas, cierro / cierras.<br><b>Полка «o → ue»</b>: puedo / puedes, vuelvo / vuelves, duermo / duermes.<br><b>Шкатулка — без правила</b>: soy / eres, estoy / estás, voy / vas, sé / sabes.<br>Первый шаг всегда один: узнай словарную форму. <i>Tengo</i> — это <i>tener</i>, <i>pienso</i> — <i>pensar</i>, <i>voy</i> — <i>ir</i>.",
+    ex:["tener → tengo · tienes","hacer → hago · haces","pensar → pienso · piensas","poder → puedo · puedes","ir → voy · vas","saber → sé · sabes"],
+    es:"-go · e → ie · o → ue · sin regla",
+    tip:"Ударение обязательно: <b>sé</b> (я знаю) — не <i>se</i>; <b>estás</b> — не <i>estas</i>."},
   practice:[
-   {title:"Responde: ¿bebes? → bebo", who:"Don Verbo pregunta (tú) · tú respondes (yo)", note:"Ответь о себе полной фразой. Подсказка 📖 — из истории.", items:[
-    ["¿Qué bebes?","Bebo chocolate caliente.","📖 chocolate caliente",["bebes","bebe","beber"]],
-    ["¿Qué comes?","Como un trozo de chocolate.","📖 un trozo de chocolate",["comes","come","comer"]],
-    ["¿Cómo aprendes?","Aprendo rápido.","📖 rápido",["aprendes","aprende","aprender"]],
-    ["¿A quién respondes?","Respondo a Don Verbo.","📖 a Don Verbo",["respondes","responde","responder"]],
-    ["¿Qué lees en la tarjeta?","Leo «comer» en la tarjeta.","📖 «comer»",["lees","lee","leer"]],
-    ["¿Adónde corres?","Corro a la ventana.","📖 a la ventana",["corres","corre","correr"]],
-    ["¿Comprendes la regla?","Sí, comprendo la regla.","📖 sí",["comprendes","comprende","comprender"]],
-    ["¿Dónde escondes la tarjeta?","Escondo la tarjeta en el cuaderno.","📖 en el cuaderno",["escondes","esconde","esconder"]]]},
-   {title:"Pregunta: bebo → ¿bebes?", who:"Don Verbo habla de él (yo) · tú preguntas (tú)", note:"Дон Вербо рассказывает о себе. Спроси его на «ты» — окончание <b>-es</b>.", items:[
-    ["— Bebo café por la mañana.","¿Qué bebes por la mañana?","❓ ¿Qué…?",["bebo","bebe"]],
-    ["— Como caramelo.","¿Qué comes?","❓ ¿Qué…?",["como","come"]],
-    ["— Leo un libro de verbos.","¿Qué lees?","❓ ¿Qué…?",["leo","lee"]],
-    ["— Aprendo cosas nuevas.","¿Qué aprendes?","❓ ¿Qué…?",["aprendo","aprende"]],
-    ["— Respondo a los estudiantes.","¿A quién respondes?","❓ ¿A quién…?",["respondo","responde"]],
-    ["— Corro por el palacio.","¿Por dónde corres?","❓ ¿Por dónde…?",["corro","corre"]],
-    ["— Comprendo todos los verbos.","¿Qué comprendes?","❓ ¿Qué…?",["comprendo","comprende"]],
-    ["— Escondo las tarjetas en el armario.","¿Dónde escondes las tarjetas?","❓ ¿Dónde…?",["escondo","esconde"]]]}
+   {title:"¿Qué verbo es? · tengo → tener", type:"choice", who:"La forma esconde el verbo: elige el infinitivo", note:"У неправильных глаголов форма прячет словарную: tengo — это tener, voy — ir. Выбери настоящую.", items:[
+    ["Tengo una cuchara de oro. → ___","tener",["tengar","tener","tenir"]],
+    ["Hago una lista. → ___","hacer",["hagar","hacer","hacir"]],
+    ["Pienso en la puerta pequeña. → ___","pensar",["piensar","pensar","pensir"]],
+    ["¿Puedes entrar? → ___","poder",["puedar","poder","puder"]],
+    ["Voy a la ventana. → ___","ir",["ir","var","voyer"]],
+    ["No sé la respuesta. → ___","saber",["ser","saber","sabir"]],
+    ["¿Quieres un té? → ___","querer",["quierer","querer","quirir"]],
+    ["Vuelvo a casa. → ___","volver",["vuelver","volver","volvar"]],
+    ["Duermo poco. → ___","dormir",["duermir","dormir","dormer"]],
+    ["Pongo la taza en la mesa. → ___","poner",["pongar","poner","ponir"]],
+    ["¿Sales por la noche? → ___","salir",["salgar","saler","salir"]],
+    ["Empiezo la lección. → ___","empezar",["empiezar","empezar","empezer"]]]},
+   {title:"Escribe la forma · yo y tú", type:"typeone", who:"Don Verbo pregunta, tú respondes (o al revés)", note:"Пиши только глагол. «-go» — только у «я» (hago, но haces); e → ie и o → ue — у «я» и у «ты». Ударение обязательно.", items:[
+    ["—¿Qué ___ (hacer) tú ahora? —Preparo té.","haces"],
+    ["—¿Tienes miedo? —No, no ___ (tener) miedo.","tengo"],
+    ["—¿___ (poder) abrir la ventana? —Sí, claro.","puedes"],
+    ["—¿A qué hora ___ (volver) tú a casa? —A las diez.","vuelves"],
+    ["—¿Sabes la regla? —Sí, la ___ (saber).","sé"],
+    ["—¿Adónde ___ (ir) tú? —A la cocina.","vas"],
+    ["—¿Dónde pones la taza? —La ___ (poner) junto a la ventana.","pongo"],
+    ["—¿Qué ___ (querer) tú? —Un chocolate, por favor.","quieres"],
+    ["—¿Cierras la puerta? —Sí, la ___ (cerrar).","cierro"],
+    ["—¿Cuántas horas ___ (dormir) tú? —Ocho.","duermes"],
+    ["—¿Sales hoy? —No, hoy no ___ (salir).","salgo"],
+    ["—¿Piensas mucho? —Sí, ___ (pensar) mucho.","pienso"]]},
+   {title:"Tarjetas mezcladas · ¿bien o mal?", type:"detect2", who:"En el reino las tarjetas se mezclan: ¿la forma está bien?", note:"Помнишь «teno» из главы? Найди перепутанную форму и выбери правильную фразу.", items:[
+    ["Teno una taza de chocolate.","Tengo una taza de chocolate.","Tieno una taza de chocolate."],
+    ["Penso en el armario.","Pienso en el armario.","Pienzo en el armario."],
+    ["¿Podes entrar en la cocina?","¿Puedes entrar en la cocina?","¿Puedas entrar en la cocina?"],
+    ["Hago té para Don Verbo.",null],
+    ["Salo de la cocina.","Salgo de la cocina.","Saligo de la cocina."],
+    ["Voy al palacio de Don Verbo.",null],
+    ["Volvo a la cocina cada noche.","Vuelvo a la cocina cada noche.","Volve a la cocina cada noche."],
+    ["No sabo dónde está la puerta.","No sé dónde está la puerta.","No se dónde está la puerta."],
+    ["¿Quieres una galleta?",null],
+    ["Cerro la ventana.","Cierro la ventana.","Ciero la ventana."],
+    ["¿Duermes en la cocina?",null],
+    ["¿Tienes una cuchara?",null]]}
   ]},
- {id:"ir", name:"-IR · abro, abres", distract:[],
-  theory:{dv:"— ¿Qué abres? — pregunta Don Verbo.",
-    ru:"Глаголы на <b>-ir</b> — Зефирное королевство. Отрезаешь <b>-ir</b>: <i>abr-</i>. Вопрос на «ты»: основа + <b>-es</b> — <i>abres</i>, как у -er. Ответ о себе: основа + <b>-o</b> — <i>abro</i>.",
-    ex:["abrir → ¿abres? → abro","escribir → ¿escribes? → escribo","vivir → ¿vives? → vivo"],
-    es:"-ir: tú → -es, yo → -o.",
-    tip:"С «ты» у -er и -ir окончание одинаковое: <i>bebes, abres</i>. С «я» у всех трёх королевств — <b>-o</b>."},
+ {id:"resp", name:"PREGUNTA Y RESPUESTA · ¿qué haces? → frase completa", distract:[],
+  theory:{dv:"— Yo pregunto con «tú». Tú respondes con «yo» y con la frase entera —dice Don Verbo.",
+    ru:"Последняя тренировка перед разговором. Дон Вербо спрашивает (форма «ты»), ты отвечаешь полной фразой (форма «я»): <b>глагол + что + где, когда или как</b>. Глагол из вопроса меняется: <i>¿preparas?</i> → <i>preparo</i>, <i>¿vas?</i> → <i>voy</i>. На «¿Qué haces?» отвечаешь своим глаголом: <i>leo, escribo…</i> Среди плашек есть ловушки — чужие и перепутанные формы.",
+    ex:["¿Qué preparas por la mañana? → Por la mañana preparo té.","¿Adónde vas ahora? → Ahora voy a la cocina.","¿Qué haces por la noche? → Por la noche leo un libro."],
+    es:"¿preparas? → preparo · ¿vas? → voy · ¿haces? → hago, leo, escribo…",
+    tip:"Отвечай длинно: не «Té», а «Por la mañana preparo té». Время можно поставить в начало или в конец — засчитывается и так, и так."},
   practice:[
-   {title:"Responde: ¿abres? → abro", who:"Don Verbo pregunta (tú) · tú respondes (yo)", note:"Ответь о себе полной фразой. Подсказка 📖 — из истории.", items:[
-    ["¿Qué abres?","Abro la ventana.","📖 la ventana",["abres","abre","abrir"]],
-    ["¿Qué escribes en el cuaderno?","Escribo mi nombre en el cuaderno.","📖 mi nombre",["escribes","escribe","escribir"]],
-    ["¿Dónde vives?","Vivo en mi casa.","📖 en mi casa",["vives","vive","vivir"]],
-    ["¿Qué partes?","Parto el chocolate en trozos.","📖 el chocolate en trozos",["partes","parte","partir"]],
-    ["¿Qué recibes?","Recibo una tarjeta del cuaderno.","📖 una tarjeta del cuaderno",["recibes","recibe","recibir"]],
-    ["¿Qué descubres detrás de la nevera?","Descubro una puerta pequeña.","📖 una puerta pequeña",["descubres","descubre","descubrir"]],
-    ["¿Subes a la silla?","Sí, subo a la silla.","📖 sí",["subes","sube","subir"]],
-    ["¿Qué decides?","Decido hablar.","📖 hablar",["decides","decide","decidir"]]]},
-   {title:"Pregunta: abro → ¿abres?", who:"Don Verbo habla de él (yo) · tú preguntas (tú)", note:"Дон Вербо рассказывает о себе. Спроси его на «ты» — окончание <b>-es</b>.", items:[
-    ["— Abro la puerta del palacio.","¿Qué abres?","❓ ¿Qué…?",["abro","abre"]],
-    ["— Escribo con una pluma de oro.","¿Con qué escribes?","❓ ¿Con qué…?",["escribo","escribe"]],
-    ["— Vivo en un palacio.","¿Dónde vives?","❓ ¿Dónde…?",["vivo","vive"]],
-    ["— Parto el caramelo.","¿Qué partes?","❓ ¿Qué…?",["parto","parte"]],
-    ["— Recibo cartas de los verbos.","¿Qué recibes?","❓ ¿Qué…?",["recibo","recibe"]],
-    ["— Subo a la torre.","¿Adónde subes?","❓ ¿Adónde…?",["subo","sube"]],
-    ["— Descubro palabras nuevas.","¿Qué descubres?","❓ ¿Qué…?",["descubro","descubre"]],
-    ["— Decido las reglas del reino.","¿Qué decides?","❓ ¿Qué…?",["decido","decide"]]]}
-  ]},
- {id:"todo", name:"✖ -AR, -ER, -IR · todo junto", distract:[],
-  theory:{dv:"— Dices bien el verbo… y pasa — dice Don Verbo.",
-    ru:"Три королевства вместе. Окончание на карточке: <b>-ar</b>, <b>-er</b>, <b>-ir</b>. О себе — всегда <b>-o</b>. В вопросе на «ты»: <b>-ar → -as</b>, <b>-er и -ir → -es</b>.",
-    ex:["preparar → preparo · ¿preparas?","beber → bebo · ¿bebes?","abrir → abro · ¿abres?"],
-    es:"Con «yo», en los tres reinos, el final es -o.",
-    tip:"Частые ошибки: оставить словарную форму («Yo preparar»), взять окончание «он, она» («Yo prepara») или «ты» («Yo bebes»). В королевстве такая фраза не срабатывает."},
-  practice:[
-   {title:"¿Correcto o no?", type:"detect2", btns:["¡Pasa!","No pasa nada"], okText:"¡Pasa! Correcto.", who:"Hablas de ti. ¿Correcto o no?", note:"Каждая фраза — о тебе. Правильная — в королевстве это происходит («¡Pasa!»). Неправильная — «No pasa nada», и выбери, как сказать правильно.", items:[
-    ["Yo preparar caramelo.","Preparo caramelo.","Prepara caramelo."],
-    ["Bebo chocolate caliente.",null,""],
-    ["Abre la ventana.","Abro la ventana.","Abrir la ventana."],
-    ["Como un trozo de chocolate.",null,""],
-    ["Yo bebe chocolate.","Bebo chocolate.","Bebes chocolate."],
-    ["Tomo una cuchara de oro.",null,""],
-    ["Escribir mi nombre en el cuaderno.","Escribo mi nombre en el cuaderno.","Escribe mi nombre en el cuaderno."],
-    ["Aprendo rápido.",null,""],
-    ["Mezcla el caramelo despacio.","Mezclo el caramelo despacio.","Mezclar el caramelo despacio."],
-    ["Vivo en mi casa.",null,""],
-    ["Yo respondes a Don Verbo.","Respondo a Don Verbo.","Responde a Don Verbo."],
-    ["Descubro una puerta pequeña.",null,""]]},
-   {title:"Texto: (preparar) → preparo", type:"typetext", who:"Escribe la forma de «yo»", note:"В скобках словарная форма. Напиши форму «я» сам. Ударения обязательны.",
-    text:"Es de noche. ___ el cuaderno y ___ una tarjeta. ___ caramelo en la olla y ___ el caramelo despacio. Luego ___ chocolate caliente y ___ un trozo de chocolate. ___ la ventana y ___ a Don Verbo: «¿Qué es esto?». ___ rápido. ___ en mi casa, pero ahora ___ aquí. En el cuaderno ___: «Hablo».",
-    items:[["abrir","abro"],["leer","leo"],["preparar","preparo"],["mezclar","mezclo"],["beber","bebo"],["comer","como"],["mirar","miro"],["preguntar","pregunto"],["aprender","aprendo"],["vivir","vivo"],["estudiar","estudio"],["escribir","escribo"]]}
-  ]},
- {id:"irr", name:"IRREGULARES · tengo, pienso, puedo, voy", distract:[],
-  theory:{dv:"— Estos verbos cambian por dentro — dice Don Verbo.",
-    ru:"Глаголы из шкафчика меняют основу, а окончание «я» почти всегда то же: <b>-o</b>.<br><b>1-я полка</b> — у «я» буква <b>g</b>: <i>tener → tengo, hacer → hago, poner → pongo, salir → salgo</i>.<br><b>2-я полка</b> — <b>e → ie</b>: <i>pensar → pienso, querer → quiero, empezar → empiezo, cerrar → cierro</i>.<br><b>3-я полка</b> — <b>o → ue</b>: <i>poder → puedo, volver → vuelvo, dormir → duermo</i>.<br><b>Золотая шкатулка</b> — без правил: <i>soy, estoy, sé, voy</i>.<br>С «ты» основа 2-й и 3-й полки меняется так же: <i>piensas, quieres, puedes, vuelves</i>. А буква «g» с 1-й полки есть только у «я»: <i>haces, pones, sales</i>. Но <i>tener → tienes</i>.",
-    ex:["¿Qué tienes? — Tengo una olla.","¿Qué quieres? — Quiero chocolate.","¿Vuelves mañana? — Sí, vuelvo mañana."],
-    es:"Cambia la base. El final de «yo», casi siempre, es -o.",
-    tip:"Ловушки: «teno», «penso», «podo», «volvo» — в королевстве они не срабатывают. Вся таблица — в Chuleta."},
-  practice:[
-   {title:"-GO: tengo, hago, pongo, salgo", who:"Don Verbo pregunta (tú) · tú respondes (yo)", note:"У «я» буква <b>g</b>: tengo, hago, pongo, salgo. Ловушки: teno, haco, pono, salo.", items:[
-    ["¿Qué tienes en la mano?","Tengo una taza en la mano.","📖 una taza",["teno","tienes","tiene"]],
-    ["¿Tienes miedo?","Sí, tengo un poco de miedo.","📖 sí, un poco",["teno","tienes"]],
-    ["¿Qué haces?","Hago caramelo en la olla.","📖 caramelo en la olla",["haces","haco","hace"]],
-    ["¿Qué haces con la tarjeta?","Hago una pregunta.","📖 una pregunta",["haces","haco"]],
-    ["¿Dónde pones la olla?","Pongo la olla en la mesa.","📖 en la mesa",["pones","pono"]],
-    ["¿Dónde pones la tarjeta?","Pongo la tarjeta en el cuaderno.","📖 en el cuaderno",["pones","pono"]],
-    ["¿Sales de la cocina?","No, no salgo de la cocina.","📖 no",["sales","salo"]],
-    ["¿Cuándo sales de casa?","Salgo de casa por la mañana.","📖 por la mañana",["sales","salo"]]]},
-   {title:"E → IE: pienso, quiero, empiezo, cierro", who:"Don Verbo pregunta (tú) · tú respondes (yo)", note:"Внутри глагола <b>e</b> раскрывается в <b>ie</b>: pensar → pienso, piensas. Ловушки: penso, quero, empezo, cerro.", items:[
-    ["¿En qué lengua piensas?","Pienso en español.","📖 en español",["piensas","penso"]],
-    ["¿Qué piensas de la cocina?","Pienso que es mágica.","📖 que es mágica",["piensas","penso"]],
-    ["¿Qué quieres?","Quiero chocolate caliente.","📖 chocolate caliente",["quieres","quero"]],
-    ["¿Quieres hablar?","Sí, quiero hablar.","📖 sí",["quieres","quero"]],
-    ["¿Cuándo empiezas?","Empiezo hoy.","📖 hoy",["empiezas","empezo"]],
-    ["¿Qué empiezas hoy?","Hoy empiezo a estudiar español.","📖 a estudiar español",["empiezas","empezo"]],
-    ["¿Qué cierras?","Cierro el armario.","📖 el armario",["cierras","cerro"]],
-    ["¿Cierras la boca?","No, no cierro la boca: hablo.","📖 no",["cierras","cerro"]]]},
-   {title:"O → UE: puedo, vuelvo, duermo", who:"Don Verbo pregunta (tú) · tú respondes (yo)", note:"Внутри глагола <b>o</b> раскрывается в <b>ue</b>: poder → puedo, puedes. Ловушки: podo, volvo, dormo.", items:[
-    ["¿Puedes hablar?","Sí, puedo hablar.","📖 sí",["puedes","podo"]],
-    ["¿Puedes abrir el armario?","Sí, puedo abrir el armario.","📖 sí",["puedes","podo"]],
-    ["¿Cuándo vuelves?","Vuelvo mañana.","📖 mañana",["vuelves","volvo"]],
-    ["¿Adónde vuelves mañana?","Mañana vuelvo a la cocina.","📖 a la cocina",["vuelves","volvo"]],
-    ["¿Dónde duermes?","Duermo en mi casa.","📖 en mi casa",["duermes","dormo"]],
-    ["¿Duermes aquí?","No, aquí no duermo.","📖 no",["duermes","dormo"]],
-    ["¿Cuentas las tarjetas?","Sí, cuento las tarjetas.","📖 sí",["cuentas","conto"]],
-    ["¿Encuentras el final?","Sí, encuentro el final.","📖 sí",["encuentras","encontro"]]]},
-   {title:"Sin regla: soy, estoy, sé, voy", who:"Don Verbo pregunta (tú) · tú respondes (yo)", note:"Эти четыре формы — без правил, их просто запоминаем: soy, estoy, sé, voy.", items:[
-    ["¿Quién eres?","Soy estudiante de español.","📖 estudiante de español",["eres","es"]],
-    ["¿Dónde estás?","Estoy en la cocina de caramelo.","📖 en la cocina de caramelo",["estás","está"]],
-    ["¿Sabes adónde vas?","No sé adónde voy.","📖 no",["sabes","sabo"]],
-    ["¿Adónde vas?","Voy a la puerta pequeña.","📖 a la puerta pequeña",["vas","va"]],
-    ["¿Cómo estás?","Estoy muy bien.","📖 muy bien",["estás","soy"]],
-    ["¿Sabes la regla?","Sí, sé la regla.","📖 sí",["sabes","sabo"]],
-    ["¿Eres nuev{a|o} aquí?","Sí, soy nuev{a|o} aquí.","📖 sí",["eres","estoy"]],
-    ["¿Vas a la ventana?","Sí, voy a la ventana.","📖 sí",["vas","va"]]]},
-      {title:"✖ Todos juntos: ¿correcto o no?", type:"detect2", btns:["¡Pasa!","No pasa nada"], okText:"¡Pasa! Correcto.", who:"Hablas de ti. ¿Pasa o no pasa?", note:"Каждая фраза — о тебе. Правильная — в королевстве происходит. Неправильная — выбери, как сказать.", items:[
-    ["Teno una olla.","Tengo una olla.","Tienes una olla."],
-    ["Hago caramelo.",null,""],
-    ["Penso en español.","Pienso en español.","Piensa en español."],
-    ["Quiero chocolate.",null,""],
-    ["Podo hablar.","Puedo hablar.","Puede hablar."],
-    ["Pongo la olla en la mesa.",null,""],
-    ["Volvo mañana.","Vuelvo mañana.","Vuelves mañana."],
-    ["No salgo de la cocina.",null,""],
-    ["Dormo en mi casa.","Duermo en mi casa.","Duerme en mi casa."],
-    ["No sabo adónde voy.","No sé adónde voy.","No sabes adónde voy."],
-    ["Empiezo hoy.",null,""],
-    ["Yo va a la ventana.","Voy a la ventana.","Vas a la ventana."]]}
-  ]},
- {id:"inf", name:"INFINITIVO · abro → abrir, tengo → tener", distract:[],
-  theory:{dv:"— «Abro»… ¿de qué tarjeta viene? — pregunta Don Verbo.",
-    ru:"На карточке и в словаре глагол стоит в словарной форме — с окончанием <b>-ar</b>, <b>-er</b> или <b>-ir</b>: <i>abrir</i>. В речи ты слышишь формы: <i>abro, abres</i>. Чтобы найти глагол в словаре, верни ему карточку: отрежь <b>-o</b> → <i>abr-</i> → какое королевство? → <i>abrir</i>. У глаголов из шкафчика основа меняется: <i>tengo → tener, pienso → pensar, puedo → poder, voy → ir</i>.",
-    ex:["abro → abr- → abrir","bebo → beb- → beber","pienso → pens- → pensar"],
-    es:"Forma → tarjeta. Tarjeta → forma.",
-    tip:"Если в форме «ie» или «ue», на карточке обычно просто «e» или «o»: <i>quiero → querer, vuelvo → volver</i>."},
-  practice:[
-      {title:"Forma → infinitivo: abro → abrir", type:"choice", who:"Elige la tarjeta", note:"Найди словарную форму глагола.", items:[
-    ["Abro la ventana. «Abro» viene de ___.","abrir",["abrir","abrar","abrer"]],
-    ["Bebo chocolate. «Bebo» viene de ___.","beber",["beber","bebar","bebir"]],
-    ["Preparo caramelo. «Preparo» viene de ___.","preparar",["preparar","preparer","preparir"]],
-    ["Vivo en mi casa. «Vivo» viene de ___.","vivir",["vivir","vivar","viver"]],
-    ["Como chocolate. «Como» viene de ___.","comer",["comer","comar","comir"]],
-    ["Tengo una olla. «Tengo» viene de ___.","tener",["tener","tengar","tenir"]],
-    ["Pienso en español. «Pienso» viene de ___.","pensar",["pensar","piensar","pensir"]],
-    ["Quiero chocolate. «Quiero» viene de ___.","querer",["querer","quierer","querir"]],
-    ["Vuelvo mañana. «Vuelvo» viene de ___.","volver",["volver","vuelver","volvir"]],
-    ["Duermo en mi casa. «Duermo» viene de ___.","dormir",["dormir","duermir","dormer"]],
-    ["Hago caramelo. «Hago» viene de ___.","hacer",["hacer","hagar","hacir"]],
-    ["No sé… pero voy. «Voy» viene de ___.","ir",["ir","var","ser"]]]},
-      {title:"Infinitivo → forma: tener → tengo", type:"choice", who:"Elige la forma de «yo»", note:"На карточке словарная форма. Поставь форму «я».", items:[
-    ["___ una olla en la mesa. (tener)","tengo",["tengo","teno","tienes"]],
-    ["___ caramelo. (hacer)","hago",["hago","haco","haces"]],
-    ["___ la olla en la mesa. (poner)","pongo",["pongo","pono","pones"]],
-    ["No ___ de la cocina. (salir)","salgo",["salgo","salo","sales"]],
-    ["___ en español. (pensar)","pienso",["pienso","penso","piensas"]],
-    ["___ chocolate. (querer)","quiero",["quiero","quero","quieres"]],
-    ["___ hablar. (poder)","puedo",["puedo","podo","puedes"]],
-    ["Mañana ___ a la cocina. (volver)","vuelvo",["vuelvo","volvo","vuelves"]],
-    ["___ en mi casa. (dormir)","duermo",["duermo","dormo","duermes"]],
-    ["No ___ adónde voy. (saber)","sé",["sé","sabo","sabes"]],
-    ["No sé… pero ___. (ir)","voy",["voy","vo","vas"]],
-    ["___ a estudiar español hoy. (empezar)","empiezo",["empiezo","empezo","empiezas"]]]}
-  ]},
- {id:"pyr", name:"PREGUNTA Y RESPUESTA · ¿qué haces? — hago", distract:[],
-  theory:{dv:"— ¿Qué haces? — Hago caramelo.",
-    ru:"Вопрос и ответ — пара. Ты сам задаёшь вопрос на «ты» и сам же отвечаешь на «я», полной фразой, тем же глаголом. Слово вопроса — в начале: <b>¿Qué?</b> что, <b>¿Dónde?</b> где, <b>¿Adónde?</b> куда, <b>¿Cuándo?</b> когда, <b>¿Cómo?</b> как, <b>¿Con qué?</b> чем, <b>¿Con quién?</b> с кем.",
-    ex:["¿Qué preparas en la olla? — Preparo caramelo en la olla.","¿Qué tienes en la mano? — Tengo una taza en la mano.","¿Adónde vas esta noche? — Esta noche voy a la cocina."],
-    es:"Pregunta con «tú», respuesta con «yo». El mismo verbo.",
-    tip:"Ответ не короче вопроса: в нём есть «что» и «где» или «когда». И глаголы из шкафчика меняются и в вопросе: <i>¿tienes? — tengo</i>, <i>¿vas? — voy</i>."},
-  practice:[
-   {title:"Pregunto y respondo", who:"Primero preguntas (tú), luego respondes (yo)", note:"Сначала собери вопрос Дону Вербо на «ты» из подсказок. Потом ответь на свой вопрос сам — на «я», полной фразой.", items:[
-    [["❓ ¿Qué…?","preparar","en la olla"],"¿Qué preparas en la olla?",null,["preparo","prepara","preparar"]],
-    ["¿Qué preparas en la olla?","Preparo caramelo en la olla.","📖 caramelo",["preparas","prepara"]],
-    [["❓ ¿Dónde…?","beber","chocolate"],"¿Dónde bebes chocolate?",null,["bebo","bebe","beber"]],
-    ["¿Dónde bebes chocolate?","Bebo chocolate en la cocina.","📖 en la cocina",["bebes","bebe"]],
-    [["❓ ¿Qué…?","tener","en la mano"],"¿Qué tienes en la mano?",null,["tengo","tiene","tener"]],
-    ["¿Qué tienes en la mano?","Tengo una taza en la mano.","📖 una taza",["tienes","teno"]],
-    [["❓ ¿Adónde…?","ir","esta noche"],"¿Adónde vas esta noche?",null,["voy","va","ir"]],
-    ["¿Adónde vas esta noche?",["Esta noche voy a la cocina de caramelo.","Voy a la cocina de caramelo esta noche."],"📖 a la cocina de caramelo",["vas","va"]],
-    [["❓ ¿Qué…?","querer","ahora"],["¿Qué quieres ahora?","Ahora, ¿qué quieres?"],null,["quiero","quiere","querer"]],
-    ["¿Qué quieres ahora?",["Ahora quiero chocolate caliente.","Quiero chocolate caliente ahora."],"📖 chocolate caliente",["quieres","quero"]],
-    [["❓ ¿Cuándo…?","volver","a la cocina"],"¿Cuándo vuelves a la cocina?",null,["vuelvo","vuelve","volver"]],
-    ["¿Cuándo vuelves a la cocina?",["Vuelvo a la cocina mañana.","Mañana vuelvo a la cocina."],"📖 mañana",["vuelves","volvo"]]]}
-  ]},
- {id:"pdv", name:"YO → TÚ · cambio de persona", distract:[],
-  theory:{dv:"— Ahora cuento yo tu noche — dice Don Verbo.",
-    ru:"Одна история — два голоса. Сначала ты рассказываешь свою ночь сам: из словарной формы пишешь форму «я». Потом Дон Вербо рассказывает тебе твою же ночь — на «ты»: ты пишешь форму «ты». Факты те же, меняется только, кто говорит. Здесь форму пишешь сам, без вариантов.",
-    ex:["(preparar) → Preparo caramelo. → Preparas caramelo.","(tener) → Tengo una olla. → Tienes una olla.","(ir) → Voy a la nevera. → Vas a la nevera."],
-    es:"Mi texto con «yo». Mi texto contado con «tú».",
-    tip:"Пиши форму сам. Ударение обязательно: <i>sé, estás</i> — без него ответ не засчитывается. Заглавная буква в начале предложения ставится сама."},
-  practice:[
-   {title:"Escribo mi texto (yo)", type:"typetext", who:"Escribe la forma de «yo»", note:"В скобках карточка — словарная форма. Напиши форму «я».",
-    text:"Es de noche y ___ en la cocina de caramelo. ___ una tarjeta del cuaderno: «preparar». ___ caramelo y ___ la olla en la mesa. Luego ___ chocolate caliente. ___ en español, ¡y ___ hablar! ___ el armario y ___ una frase en el cuaderno. No ___ qué hay detrás de la puerta, pero ___ a la nevera. Mañana ___.",
-    items:[["estar","estoy"],["leer","leo"],["hacer","hago"],["poner","pongo"],["beber","bebo"],["pensar","pienso"],["poder","puedo"],["cerrar","cierro"],["escribir","escribo"],["saber","sé"],["ir","voy"],["volver","vuelvo"]]},
-   {title:"Don Verbo cuenta mi texto (tú)", type:"typetext", who:"Don Verbo cuenta tu noche: escribe la forma de «tú»", note:"Дон Вербо пересказывает тебе твою ночь. В скобках твоя форма «я» — напиши форму «ты».",
-    text:"—Es de noche y ___ en la cocina de caramelo. ___ una tarjeta del cuaderno. ___ caramelo y ___ la olla en la mesa. Luego ___ chocolate caliente. ___ en español, ¡y ___ hablar! ___ el armario y ___ una frase en el cuaderno. No ___ qué hay detrás de la puerta, pero ___ a la nevera. Mañana ___.",
-    items:[["estoy","estás"],["leo","lees"],["hago","haces"],["pongo","pones"],["bebo","bebes"],["pienso","piensas"],["puedo","puedes"],["cierro","cierras"],["escribo","escribes"],["sé","sabes"],["voy","vas"],["vuelvo","vuelves"]]}
+   {title:"Pregunto y respondo · frase completa", who:"Don Verbo pregunta (tú) · tú respondes (yo)", note:"Собери ответ полной фразой. Подсказок нет: смотри на вопрос и выбирай нужную форму глагола — среди плашек есть ловушки.", items:[
+    ["¿Qué preparas por la mañana?",["Por la mañana preparo té.","Preparo té por la mañana."],null,["preparas","prepara"]],
+    ["¿Dónde bebes el té?","Bebo el té junto a la ventana.",null,["bebes","bebe"]],
+    ["¿Cuándo escribes en el cuaderno?",["Por la noche escribo en el cuaderno.","Escribo en el cuaderno por la noche."],null,["escribes","escriba"]],
+    ["¿Cómo cierras el armario?","Cierro el armario despacio.",null,["cierras","cerro"]],
+    ["¿Qué tienes en el bolsillo?","Tengo una tarjeta en el bolsillo.",null,["tienes","teno"]],
+    ["¿Adónde vas ahora?",["Ahora voy a la cocina.","Voy a la cocina ahora."],null,["vas","va"]],
+    ["¿Qué haces con la tarjeta nueva?","Leo la tarjeta nueva en voz alta.",null,["lees","hago"]],
+    ["¿Qué haces por la noche?",["Por la noche leo un libro.","Leo un libro por la noche."],null,["lees","haces"]],
+    ["¿A qué hora sales de casa?","Salgo de casa a las ocho.",null,["sales","salo"]],
+    ["¿Qué quieres beber?","Quiero beber un zumo.",null,["quieres","quero"]],
+    ["¿Qué sabes hacer en la cocina?","Sé preparar caramelo.",null,["sabes","sabo"]],
+    ["¿Qué puedes hacer ahora?",["Ahora puedo hablar con Don Verbo.","Puedo hablar con Don Verbo ahora."],null,["puedes","podo"]]]}
   ]}
 ];
 
@@ -646,7 +550,8 @@ const DICT4 = {
  "cortar":["резать, отрезать",""],"mañana":["завтра; por la mañana — утром",""],"muy":["очень",""],"bien":["хорошо",""],"contar":["считать; рассказывать",""],"encontrar":["находить",""]
 };
 
-Object.assign(DICT2,DICT3,DICT4);
+const DICT5 = {"aprendar": ["✗ такого глагола нет; правильно: aprender", ""], "aprendir": ["✗ такого глагола нет; правильно: aprender", ""], "buscer": ["✗ такого глагола нет; правильно: buscar", ""], "buscir": ["✗ такого глагола нет; правильно: buscar", ""], "corter": ["✗ такого глагола нет; правильно: cortar", ""], "cortir": ["✗ такого глагола нет; правильно: cortar", ""], "empezer": ["✗ такого глагола нет; правильно: empezar", ""], "empiezar": ["✗ такого глагола нет; правильно: empezar", ""], "escribar": ["✗ такого глагола нет; правильно: escribir", ""], "escriber": ["✗ такого глагола нет; правильно: escribir", ""], "lear": ["✗ такого глагола нет; правильно: leer", ""], "leir": ["✗ такого глагола нет; правильно: leer", ""], "pongar": ["✗ такого глагола нет; правильно: poner", ""], "ponir": ["✗ такого глагола нет; правильно: poner", ""], "puder": ["✗ такого глагола нет; правильно: poder", ""], "puedar": ["✗ такого глагола нет; правильно: poder", ""], "quirir": ["✗ такого глагола нет; правильно: querer", ""], "recibar": ["✗ такого глагола нет; правильно: recibir", ""], "reciber": ["✗ такого глагола нет; правильно: recibir", ""], "respondar": ["✗ такого глагола нет; правильно: responder", ""], "respondir": ["✗ такого глагола нет; правильно: responder", ""], "sabir": ["✗ такого глагола нет; правильно: saber", ""], "saler": ["✗ такого глагола нет; правильно: salir", ""], "salgar": ["✗ такого глагола нет; правильно: salir", ""], "subar": ["✗ такого глагола нет; правильно: subir", ""], "suber": ["✗ такого глагола нет; правильно: subir", ""], "volvar": ["✗ такого глагола нет; правильно: volver", ""], "voyer": ["✗ такого глагола нет; правильно: ir", ""], "ciero": ["✗ неправильная форма; правильно: cierro", "cerrar"], "comas": ["✗ неправильная форма; правильно: comes", "comer"], "escribas": ["✗ неправильная форма; правильно: escribes", "escribir"], "escriba": ["✗ неправильная форма; правильно: escribo", "escribir"], "pienzo": ["✗ неправильная форма; правильно: pienso", "pensar"], "podes": ["✗ неправильная форма; правильно: puedes", "poder"], "puedas": ["✗ неправильная форма; правильно: puedes", "poder"], "saligo": ["✗ неправильная форма; правильно: salgo", "salir"], "tieno": ["✗ неправильная форма; правильно: tengo", "tener"], "tomes": ["✗ неправильная форма; правильно: tomas", "tomar"], "vivas": ["✗ неправильная форма; правильно: vives", "vivir"], "volve": ["✗ неправильная форма; правильно: vuelvo", "volver"], "algo": ["что-нибудь", ""], "bailas": ["ты танцуешь", "bailar"], "bailar": ["танцевать", ""], "baja": ["низкая; en voz baja — тихо", "bajo"], "bolsillo": ["карман", ""], "calma": ["спокойствие; con calma — спокойно", ""], "canción": ["песня", ""], "cantar": ["петь", ""], "canto": ["я пою", "cantar"], "claro": ["конечно", ""], "complemento": ["дополнение (часть предложения)", ""], "directo": ["прямой; complemento directo — прямое дополнение", ""], "cuidado": ["осторожность; con cuidado — осторожно", ""], "cuántas": ["сколько (ж. р.)", "cuánto"], "cuánto": ["сколько", ""], "diez": ["десять", ""], "entera": ["целая", "entero"], "entero": ["целый", ""], "entrar": ["входить", ""], "escalera": ["лестница", ""], "favor": ["por favor — пожалуйста", ""], "fría": ["холодная", "frío"], "frío": ["холодный", ""], "galleta": ["печенье", ""], "hora": ["час; ¿a qué hora? — во сколько?", ""], "horas": ["часы (время)", "hora"], "lección": ["урок", ""], "lugar": ["место; CC de lugar — обстоятельство места", ""], "mar": ["море", ""], "medianoche": ["полночь; a medianoche — в полночь", ""], "modo": ["образ, способ; CC de modo — обстоятельство образа действия", ""], "ocho": ["восемь", ""], "pan": ["хлеб", ""], "predicado": ["сказуемое: глагол и всё, что от него зависит", ""], "sujeto": ["подлежащее: кто делает", ""], "ruso": ["русский язык", ""], "tarde": ["вечер, день; por la tarde — днём, вечером", ""], "tiempo": ["время; CC de tiempo — обстоятельство времени", ""], "té": ["чай", ""], "vaso": ["стакан", ""], "zumo": ["сок", ""], "prepar-": ["основа глагола preparar", ""], "abr-": ["основа глагола abrir", ""], "cc": ["complemento circunstancial — обстоятельство", ""], "cd": ["complemento directo — прямое дополнение", ""], "verbo": ["глагол", ""]};
+Object.assign(DICT2,DICT3,DICT4,DICT5);
 Object.assign(DICT,DICT2);
 /* ===== Состояние ===== */
 const KEY="kv_m2_nivel2_v2";
@@ -724,7 +629,7 @@ function stats(){
 /* ===== Отрисовка ===== */
 function render(){
   const app=document.getElementById("app"); const _y=window.scrollY;
-  let h=(!TLC&&window.parent&&window.parent!==window?'<button class="btn ghost small" data-act="closemodule" style="align-self:flex-start">← К зданию</button>':'')+'<header><div class="eyebrow">Curso de verbos · Módulo 2 · Nivel 2 (A1–A2)</div><h1>Mis verbos: -ar, -er, -ir</h1>'+
+  let h=(!TLC&&window.parent&&window.parent!==window?'<button class="btn ghost small" data-act="closemodule" style="align-self:flex-start">← К зданию</button>':'')+'<header><div class="eyebrow">Curso de verbos · Módulo 2 · Adultos (A1–A2)</div><h1>Mis verbos: -ar, -er, -ir</h1>'+
     '<p class="sub">Capítulo 2: las tarjetas del cuaderno y el armario</p></header>';
   h+='<div class="row between"><div class="seg" role="group" aria-label="Soy"><button data-g="f" aria-pressed="'+(S.g==="f")+'">Soy ella</button><button data-g="m" aria-pressed="'+(S.g==="m")+'">Soy él</button></div>'+
      '<div class="row"><button class="btn ghost small" data-open="toc">Содержание</button><button class="btn ghost small" data-open="chuleta">Chuleta</button><button class="btn ghost small" data-open="dict">Mi diccionario ('+S.dict.length+')</button></div></div>';
@@ -766,7 +671,7 @@ function counts(){
   const tq=TALK.reduce((n,b)=>n+b.qs.length,0);
   return {boxes:BOXES.length,pr,ex,tq,steps:STEPS.length};
 }
-const LV={"n": 2, "lvl": "Nivel 2 · A1–A2", "lede": "Что я делаю: как из любого глагола сделать форму «я» и «ты» — и сразу говорить о себе и спрашивать другого.", "plan": ["<b>Глава истории</b> в двух частях. Читаешь, нажимаешь на незнакомые слова и собираешь свой словарь.", "<b>Отработка.</b> Кто и что делает в предложении. Глаголы на -ar, -er, -ir: ответ о себе и вопрос на «ты». Все три окончания вместе. Глаголы, которые меняются внутри: <i>tengo, pienso, puedo, voy</i>. Как найти глагол в словаре: <i>abro → abrir, tengo → tener</i>. Вопрос и полный ответ. Рассказ от «я» и пересказ на «ты».", "<b>Разговор с Доном Вербо.</b> Вся глава, абзац за абзацем: он спрашивает, ты отвечаешь вслух.", "<b>Итоги.</b> Твои результаты и подсказка, что стоит повторить."], "after": "Ты говоришь, что делаешь, — о себе и спрашивая другого: <i>preparo, bebo, abro, tengo, quiero, puedo</i>. Не путаешь окончания -ar, -er, -ir, узнаёшь глагол в любой форме и находишь его в словаре.", "nexth": "Ступень 3 · то же окно для уровня B1", "nextp": "Два глагола в одной фразе — <i>quiero hablar, puedo abrir</i>, — связки <i>y, pero, porque, cuando</i>, поиск тонких ошибок и пересказ всей главы от «я» и от «ты».", "dv": "— ¿Quieres saber qué hay detrás de la puerta pequeña? Entonces, vuelve mañana."};
+const LV={"n": 2, "lvl": "Adultos · A1–A2", "lede": "Что я делаю: как из любого глагола сделать форму «я» и «ты» — и сразу говорить о себе и спрашивать другого.", "plan": ["<b>Глава истории</b> в двух частях. Читаешь, нажимаешь на незнакомые слова и собираешь свой словарь.", "<b>Отработка, четыре темы.</b> Части предложения с названиями и цветом: sujeto, predicado, complemento directo, обстоятельства места, времени и образа действия. Правильные глаголы -ar, -er, -ir: узнать глагол по форме (<i>bebo → beber</i>), форма «я» и «ты» в тексте, найти ошибку. Неправильные: <i>tengo → tener</i>, написать форму самому, перепутанные карточки. Вопрос и полный ответ.", "<b>Разговор с Доном Вербо.</b> Вся глава, абзац за абзацем: он спрашивает, ты отвечаешь вслух.", "<b>Итоги.</b> Твои результаты и подсказка, что стоит повторить."], "after": "Ты говоришь, что делаешь, — о себе и спрашивая другого: <i>preparo, bebo, abro, tengo, quiero, puedo</i>. Не путаешь окончания -ar, -er, -ir, узнаёшь глагол в любой форме и находишь его в словаре.", "nexth": "Ступень 3 · то же окно для уровня B1", "nextp": "Два глагола в одной фразе — <i>quiero hablar, puedo abrir</i>, — связки <i>y, pero, porque, cuando</i>, поиск тонких ошибок и пересказ всей главы от «я» и от «ты».", "dv": "— ¿Quieres saber qué hay detrás de la puerta pequeña? Entonces, vuelve mañana."};
 function whereHtml(done){
   return '<div class="where"><span>Curso de verbos</span><span>›</span><span>Módulo 1 · Ser, estar, hay ✓</span><span>›</span><b>Módulo 2 · Mis verbos: -ar, -er, -ir · '+LV.lvl+(done?' ✓':'')+'</b></div>';
 }
@@ -898,9 +803,9 @@ function practiceHtml(st){
   if(P.note) h+='<div class="tip">'+P.note+'</div>';
   if(type==="choice"){
     const parts=item[0].split("___");
-    h+='<p class="q">'+tap(parts[0])+'<span class="v">'+(C.checked?(/^¿?___/.test(item[0])?cap(item[1]):item[1]):"_____")+'</span>'+tap(parts[1]||"")+'</p>';
+    h+='<p class="q">'+tap(parts[0])+'<span class="v">'+(C.checked?(chCap(item[0])?cap(item[1]):item[1]):"_____")+'</span>'+tap(parts[1]||"")+'</p>';
     if(!C.checked){ h+='<div class="tiles">'+C.opts.map(o=>'<button class="tile" data-pick="'+o+'">'+o+'</button>').join("")+'</div>'; }
-    else { h+=verdict(C.ok,/^¿?___/.test(item[0])?item[0].replace("___",cap(item[1])):item[0].replace("___",item[1])); }
+    else { h+=verdict(C.ok,chCap(item[0])?item[0].replace("___",cap(item[1])):item[0].replace("___",item[1])); if(typeof item[3]==="string") h+='<p class="meta" style="margin-top:6px">«'+esc(item[1])+'» — <b>'+esc(item[3])+'</b></p>'; }
   } else if(type==="gaptext"){
     const segs=G(P.text).split("___");
     let t="";segs.forEach((sg,k)=>{t+=tap(sg);if(k<segs.length-1){
@@ -921,10 +826,23 @@ function practiceHtml(st){
     else if(!C.checked&&C.stage===1) h+='<p class="prompt">2 · ¿Qué hace? <span class="meta">Нажми на глагол.</span></p><div class="tiles">'+sg.map((x,k)=>'<button class="tile" data-ps="'+k+'">'+esc(G(x))+'</button>').join("")+'</div>';
     else if(!C.checked&&C.stage===2) h+='<p class="prompt">3 · '+esc(item[4])+' <span class="meta">Нажми, что идёт после глагола.</span></p><div class="tiles">'+sg.map((x,k)=>'<button class="tile" data-ps="'+k+'">'+esc(G(x))+'</button>').join("")+'</div>';
     else h+='<div class="verdict '+(C.ok?'ok':'bad')+'"><span class="lab">'+(C.ok?'¡Muy bien!':'Mira bien')+'</span>Кто: <b>'+item[1]+'</b> · что делает: <b>'+esc(G(sg[item[2]]).replace(/[¿?¡!.,]/g,""))+'</b> · после глагола: <b>'+esc(G(sg[item[3]]).replace(/[¿?¡!.,]/g,""))+'</b></div>';
+  } else if(type==="label"){
+    const sg=item, cur=C.checked?-1:C.order[C.k];
+    h+='<p class="q lbq">'+sg.map((x,k)=>{const t=C.tags[k];const L=t?LBL[t]:null;const txt=/^\(.*\)$/.test(x[0])?'<i class="omit">'+esc(x[0])+'</i>':tap(x[0]);
+      return '<span class="lbc'+(k===cur?' cur':'')+'"'+(L?' style="background:'+L.bg+';border-color:'+L.c+'"':'')+'><span class="lbt">'+txt+'</span><span class="lbn"'+(L?' style="color:'+L.c+'"':'')+'>'+(L?esc(L.n):'&nbsp;')+'</span></span>';}).join(" ")+'</p>';
+    if(C.msg&&!C.checked) h+='<div class="tip">'+C.msg+'</div>';
+    if(!C.checked){ const x=sg[cur]; h+='<p class="prompt">'+(C.k+1)+' de '+sg.length+' · ¿Qué es «'+esc(x[0].replace(/[¿?¡!.,]/g,""))+'»?'+(C.k===0?' <span class="meta">Сначала глагол.</span>':'')+'</p><div class="tiles">'+LBL_ORDER.map(t=>'<button class="tile lbbtn" data-lb="'+t+'" style="border-color:'+LBL[t].c+'"><b style="color:'+LBL[t].c+'">'+LBL[t].n+'</b> <span class="meta">'+LBL[t].q+'</span></button>').join("")+'</div>'; }
+    else { const pred=sg.filter(x=>x[1]!=="S").map(x=>x[0].replace(/[¿?¡!.]/g,"")).join(" ");const suj=sg.filter(x=>x[1]==="S").map(x=>x[0]).join(" ");
+      h+='<div class="verdict '+(C.ok?'ok':'bad')+'"><span class="lab">'+(C.ok?'¡Muy bien!':'Mira bien')+'</span><b style="color:'+LBL.S.c+'">Sujeto:</b> '+esc(suj)+' · <b style="color:'+LBL.V.c+'">Predicado:</b> '+esc(pred)+'</div>'; }
+  } else if(type==="typeone"){
+    const segs=G(item[0]).split("___");const cur=C.checked?esc(sentStart(segs[0],0)?cap(G(item[1])):G(item[1])):'<span style="background:var(--lilac-soft);border-radius:6px;padding:0 8px">＿＿＿</span>';
+    h+='<p class="q" style="line-height:1.7">'+tap(segs[0]).replace(/<br>/g," ")+'<span class="v">'+cur+'</span>'+tap(segs[1]||"").replace(/<br>/g," ")+'</p>';
+    if(!C.checked){ h+='<input id="tin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="'+esc(C.typed||"")+'" style="font:600 20px var(--body);padding:10px 12px;border:2px solid var(--lilac);border-radius:10px;width:100%;max-width:320px;background:#fff" aria-label="Escribe la forma"><div class="row"><button class="btn" data-act="tcheck">Comprobar</button></div>'; }
+    else { h+='<div class="verdict '+(C.ok?'ok':'bad')+'"><span class="lab">'+(C.ok?'¡Muy bien!':'Así se escribe')+'</span><b>'+esc(G(item[1]))+'</b>'+(C.acc?' <span class="meta">— без ударения это ошибка: смотри, где оно стоит.</span>':'')+(!C.ok&&C.typed?' <span class="meta">(у тебя: '+esc(C.typed)+')</span>':'')+'</div>'; }
   } else if(type==="typetext"){
     const segs=G(P.text).split("___");const curStep=S.step===STEPS.findIndex(x=>x.key===b.id+"-"+C.pi);
     let t="";segs.forEach((sg,k)=>{t+=tap(sg);if(k<segs.length-1){
-      const startSent=k===0||/[.?!]\s*$/.test(segs[k])||/^—$/.test(segs[k].trim());const ans=startSent?cap(G(P.items[k][1])):G(P.items[k][1]);
+      const startSent=sentStart(segs[k],k);const ans=startSent?cap(G(P.items[k][1])):G(P.items[k][1]);
       if(k<C.i||!curStep||(k===C.i&&C.checked)) t+='<span class="v">'+esc(ans)+'</span>';
       else if(k===C.i) t+='<span class="v" style="background:var(--lilac-soft);border-radius:6px;padding:0 6px">＿＿ ('+esc(P.items[k][0])+')</span>';
       else t+='<span class="meta">(' +esc(P.items[k][0])+')</span>';}});
@@ -959,14 +877,19 @@ function practiceHtml(st){
 function verdict(ok,sentence,extra){
   return '<div class="verdict '+(ok?'ok':'bad')+'"><span class="lab">'+(ok?'¡Muy bien!':'Así se dice')+'</span>'+(extra?esc(extra)+' ':'')+tap(sentence.charAt(0)==="_"?sentence:sentence)+'</div>';
 }
-function fillGap(P){const segs=G(P.text).split("___");let t="";segs.forEach((sg,k)=>{t+=tap(sg);if(k<segs.length-1){const v=P.items[k][1];const st=k===0||/[.?!]\s*$/.test(sg);t+='<span class="v">'+(st?cap(v):v)+'</span>';}});return t;}
+function fillGap(P){const segs=G(P.text).split("___");let t="";segs.forEach((sg,k)=>{t+=tap(sg);if(k<segs.length-1){const v=P.items[k][1];const st=sentStart(sg,k);t+='<span class="v">'+(st?cap(v):v)+'</span>';}});return t;}
+function chCap(t){const q=t.split("___");return /^¿?___/.test(t)||(/→\s*¿?$/.test(q[0])&&/[a-záéíóúñ]/i.test(q[1]||""));}
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+/* Начало предложения перед пропуском: после точки, вопроса, восклицания, тире реплики или в самом начале (с ¿ ¡) */
+function sentStart(seg,k){return k===0&&/^\s*[—¿¡]*\s*$/.test(seg)||/([.?!…]|—|^)\s*[¿¡]?\s*$/.test(seg);}
 function newItem(key,pi,i,b){
   const P=b.practice[pi],type=P.type||"tiles",item=P.items[i];
   C={key,pi,i,built:[],checked:false,ok:false,stage:0};
   if(type==="choice"&&Array.isArray(item[2])){C.opts=shuffle(item[2].slice());return;}
   if(type==="parts"){C.ok=true;C.msg="";return;}
   if(type==="typetext"){C.typed="";return;}
+  if(type==="typeone"){C.typed="";return;}
+  if(type==="label"){C.ok=true;C.msg="";C.tags=item.map(()=>null);const vi=item.findIndex(x=>x[1]==="V");C.order=[vi].concat(item.map((_,k)=>k).filter(k=>k!==vi));C.k=0;return;}
   if(type==="gaptext"&&Array.isArray(item[0])){C.opts=shuffle(item[0].slice());return;}
   if(type==="choice"||type==="gaptext"){C.opts=P.opts?P.opts.slice():shuffle(["soy","estoy"]);return;}
   if(type==="detect2"){C.opts=item[1]?shuffle([item[1],item[2]]):[];return;}
@@ -1002,7 +925,7 @@ function openLayer(kind){
   } else if(kind==="chuleta"){
     h+='<div class="row between"><h2 class="title">Chuleta · -ar, -er, -ir e irregulares</h2><button class="btn ghost small" data-close="1">Cerrar</button></div>';
     h+='<p class="meta">Настоящее время. Вся таблица — для понимания. Отрабатываем «yo» (я) — в ответах и «tú» (ты) — в вопросах.</p>';
-    h+='<h3 class="title">Кто — что делает — что после глагола</h3><p>В каждой фразе есть <b>кто</b> (sujeto) и <b>что делает</b> (predicado). Главное в «что делает» — глагол, после него — что, где, когда: <i>Preparo caramelo en la olla.</i> «Кто» выдаёт окончание: <b>-o</b> — я, <b>-as / -es</b> — ты, <b>-a / -e</b> — он, она. Поэтому «yo» обычно не говорят.</p>';
+    h+='<h3 class="title">Части предложения</h3><table><tbody>'+LBL_ORDER.map(t=>'<tr><td><span class="lb" style="background:'+LBL[t].bg+';color:'+LBL[t].c+'">'+LBL[t].n+'</span></td><td><i>'+LBL[t].q+'</i></td></tr>').join("")+'</tbody></table><p><b>Predicado</b> — глагол и всё, что от него зависит (всё, кроме sujeto). Вопросы задаём от глагола. «Кто» выдаёт окончание: <b>-o</b> — я, <b>-as / -es</b> — ты, поэтому «yo» обычно не говорят: <i>(yo) Preparo caramelo en la olla.</i></p>';
     h+='<h3 class="title">Три королевства</h3><table><tbody>'+
       [["-ar · Карамельное · ¡CRACK!","preparar, tomar, mezclar, buscar, hablar, preguntar"],["-er · Шоколадное · ¡SQUISH!","beber, comer, aprender, responder, leer, correr"],["-ir · Зефирное · ¡PUFF!","abrir, escribir, vivir, partir"]].map(r=>'<tr><td><b>'+r[0]+'</b></td><td><i>'+r[1]+'</i></td></tr>').join("")+'</tbody></table>';
     const T=[["yo","preparo","bebo","abro"],["tú","preparas","bebes","abres"],["él / ella / usted","prepara","bebe","abre"],["nosotros, nosotras","preparamos","bebemos","abrimos"],["vosotros, vosotras","preparáis","bebéis","abrís"],["ellos / ellas / ustedes","preparan","beben","abren"]];
@@ -1078,6 +1001,9 @@ document.addEventListener("click",e=>{
 
   else if(el.dataset.fix2!==undefined){const b=boxOf(st),it=b.practice[C.pi].items[C.i];C.ok=C.opts[+el.dataset.fix2]===it[1];C.checked=true;record(st,b);}
   else if(el.dataset.pw){const b=boxOf(st),it=b.practice[C.pi].items[C.i];if(el.dataset.pw!==it[1]){C.ok=false;C.msg='Кто: <b>'+it[1]+'</b> — это видно по окончанию глагола.';}else C.msg='';C.stage=1;}
+  else if(el.dataset.lb){const b=boxOf(st),it=b.practice[C.pi].items[C.i],k=C.order[C.k],right=it[k][1];
+    if(el.dataset.lb!==right){C.ok=false;C.msg='«'+esc(it[k][0].replace(/[¿?¡!.,]/g,""))+'» — это <b>'+LBL[right].n+'</b>: отвечает на вопрос '+LBL[right].q;}else C.msg='';
+    C.tags[k]=right;C.k++;if(C.k>=it.length){C.checked=true;record(st,b);}}
   else if(el.dataset.ps!==undefined){const b=boxOf(st),it=b.practice[C.pi].items[C.i],k=+el.dataset.ps;
     if(C.stage===1){if(k!==it[2]){C.ok=false;C.msg='Глагол здесь: <b>'+esc(G(it[0][it[2]]).replace(/[¿?¡!.,]/g,""))+'</b>.';}else C.msg='';C.stage=2;}
     else{if(k!==it[3])C.ok=false;C.checked=true;record(st,b);}}
