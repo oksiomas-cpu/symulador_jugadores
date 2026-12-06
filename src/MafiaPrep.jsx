@@ -68,7 +68,7 @@ export function MafiaPrep({ onBack }) {
   const header = (
     <>
       <header className="mf-header">
-        <div><div className="mf-kicker">Тайная комната</div><h1>Мафия</h1></div>
+        <div><div className="mf-kicker">Тайная комната · уровень 1 · ser, estar, hay</div><h1>Мафия</h1></div>
         {(onBack || !(screen === "menu" || screen === "setup")) && <button className="mf-choice mf-small" onClick={screen === "menu" || screen === "setup" ? onBack : back}>{screen === "menu" || screen === "setup" ? "‹ Выйти" : "‹ Комната"}</button>}
       </header>
       <div style={{ display: "flex", justifyContent: "flex-end", margin: "-4px 0 8px" }}><RulesButton tab="game" /></div>

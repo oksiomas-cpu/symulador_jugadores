@@ -748,7 +748,7 @@ function stats(){
 /* ===== Отрисовка ===== */
 function render(){
   const app=document.getElementById("app"); const _y=window.scrollY;
-  let h=(!TLC&&window.parent&&window.parent!==window?'<button class="btn ghost small" data-act="closemodule" style="align-self:flex-start">← К зданию</button>':'')+'<header><div class="eyebrow">La sala secreta · Mafia, nivel 2 · ventana 2</div><h1>El armario abierto</h1>'+
+  let h=(!TLC&&window.parent&&window.parent!==window?'<button class="btn ghost small" data-act="closemodule" style="align-self:flex-start">← К зданию</button>':'')+'<header><div class="eyebrow">La sala secreta · Mafia, nivel 2 · presente: -ar, -er, -ir + irregulares</div><h1>El armario abierto</h1>'+
     '<p class="sub">Alguien ha abierto el armario de los verbos. Y está en la mesa.</p></header>';
   h+='<div class="row between"><div class="seg" role="group" aria-label="Soy"><button data-g="f" aria-pressed="'+(S.g==="f")+'">Soy ella</button><button data-g="m" aria-pressed="'+(S.g==="m")+'">Soy él</button></div>'+
      '<div class="row"><button class="btn ghost small" data-open="toc">Содержание</button><button class="btn ghost small" data-open="chuleta">Chuleta</button><button class="btn ghost small" data-open="dict">Mi diccionario ('+S.dict.length+')</button></div></div>';
