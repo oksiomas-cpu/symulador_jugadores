@@ -32,7 +32,7 @@ async function cmd(arr) {
 }
 
 // Модули курса: m1, m2, … Других ключей API не пишет.
-const VALID_MODULE = /^m\d{1,2}(n\d)?$/; // m2n1, m2n2 — ступени модуля 2 (05.12.2026)
+const VALID_MODULE = /^(m\d{1,2}(n\d)?|mafia\d)$/; // m2n1, m2n2 — ступени модуля 2 (05.12.2026); mafia2 — тайная комната уровня 2 (06.12.2026)
 const MAX_BYTES = 100000;
 
 module.exports = async (req, res) => {
