@@ -2275,8 +2275,8 @@ const KURS_MODULES = [
   // Модуль 2 (Оксана 05.12.2026): внутри окна ступени («уровень в уровне»); окно открывает выбор ступени. Только клуб.
   { id: "m2", number: "2", title: "Mis verbos: -ar, -er, -ir", subtitle: "Что я делаю: форма «я» у любого глагола", gate: "verbosAll",
     levels: [
-      { id: "m2n1", msg: "m2", number: "2", title: "Mis verbos · Nivel 1", subtitle: "A0–A1 · первые глаголы о себе: для детей и для тех, кто начинает", src: "/kurs/m2/nivel1.html", storageKey: "kv_m2_prototipo_v1" },
-      { id: "m2n2", msg: "m2", number: "2", title: "Mis verbos · Nivel 2", subtitle: "A1–A2 · основная ступень: -ar, -er, -ir, неправильные глаголы, вопрос и ответ", src: "/kurs/m2/nivel2.html", storageKey: "kv_m2_nivel2_v2" },
+      { id: "m2n1", msg: "m2", number: "2", title: "Mis verbos · Niños", subtitle: "A0–A1 · первые глаголы о себе: для детей и для тех, кто начинает", src: "/kurs/m2/nivel1.html", storageKey: "kv_m2_prototipo_v1" },
+      { id: "m2n2", msg: "m2", number: "2", title: "Mis verbos · Adultos", subtitle: "A1–A2 · части предложения, -ar, -er, -ir, неправильные глаголы, вопрос и ответ", src: "/kurs/m2/nivel2.html", storageKey: "kv_m2_nivel2_v2" },
     ] },
 ];
 // Тайная комната «Мафии», уровень 2 (Оксана 06.12.2026): дело «El armario abierto», окно 2. Отдельная дверь, только клуб.
