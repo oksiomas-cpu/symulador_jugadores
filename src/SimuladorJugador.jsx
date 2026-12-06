@@ -2279,6 +2279,9 @@ const KURS_MODULES = [
       { id: "m2n2", msg: "m2", number: "2", title: "Mis verbos · Nivel 2", subtitle: "A1–A2 · основная ступень: -ar, -er, -ir, неправильные глаголы, вопрос и ответ", src: "/kurs/m2/nivel2.html", storageKey: "kv_m2_nivel2_v2" },
     ] },
 ];
+// Тайная комната «Мафии», уровень 2 (Оксана 06.12.2026): дело «El armario abierto», окно 2. Отдельная дверь, только клуб.
+// Страница public/kurs/mafia2.html — та же, что в Taller (trainers/kurs-mafia2.html); правки вносить в оба места.
+const KURS_MAFIA2 = { id: "mafia2", msg: "mafia2", number: "2", title: "La sala secreta · Mafia, nivel 2", subtitle: "El armario abierto · твой герой и твоя история", src: "/kurs/mafia2.html", storageKey: "kv_mafia2_v1", gate: "verbosAll" };
 const COURSE_API = "/api/course";
 // Вне Telegram (проверка Оксаны в браузере) личность берётся из ?tgId=…, как у Пропуска.
 function kursPreviewId() {
@@ -2447,6 +2450,10 @@ function CursoVerbos({ acc, status, tgId, onBack }) {
       <div className="ci-module-start" style={{ marginTop: 14 }}>
         <div><small>Отдельная дверь</small><h2>🗝 Тайная комната</h2><small>Подготовка к игре «Мафия» · ser, estar, hay</small></div>
         <button type="button" className="ci-primary" onClick={() => setPrep(true)}>Войти →</button>
+      </div>
+      <div className="ci-module-start" style={{ marginTop: 14 }}>
+        <div><small>Отдельная дверь · уровень 2</small><h2>🗝 Тайная комната · El armario abierto</h2><small>Подготовка к «Мафии» уровня 2 · глаголы окна 2</small></div>
+        <button type="button" className="ci-primary" onClick={() => { if (!acc[KURS_MAFIA2.gate]) { setLocked(true); return; } setOpen(KURS_MAFIA2); }}>Войти →</button>
       </div>
     </main>
   );
