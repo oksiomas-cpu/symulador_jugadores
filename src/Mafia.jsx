@@ -6,7 +6,7 @@
 // возвращается в партию (код и ключ лежат на устройстве).
 // ============================================================
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
-import { Art, Avatar, Marks, Seat, playerIdentity } from "./mafia-ui.jsx";
+import { Art, Avatar, CityButton, Marks, Seat, playerIdentity } from "./mafia-ui.jsx";
 import { RulesButton, GameWords, TapText, SayRow, SAY_HINT } from "./MafiaRules.jsx";
 import { topicsForCircle } from "./mafiaTexts.js";
 import { MarkIcon, MarksLegend } from "./MafiaTrainPlus.jsx";
@@ -39,7 +39,7 @@ const load = (k) => { try { return JSON.parse(localStorage.getItem(k)) || null; 
 const save = (k, v) => { try { v ? localStorage.setItem(k, JSON.stringify(v)) : localStorage.removeItem(k); } catch (e) { /* приватный режим */ } };
 
 // ---------- общие кусочки ----------
-const Page = ({ children }) => <div className="mf-page"><main className="mf-wrap">{children}</main></div>;
+const Page = ({ children, quiet }) => <div className="mf-page"><main className="mf-wrap"><CityButton quiet={quiet} />{children}</main></div>;
 const Card = ({ children, style }) => <section className="mf-card" style={style}>{children}</section>;
 const H = ({ children }) => <h2 className="mf-label">{children}</h2>;
 function Btn({ children, onClick, disabled, kind = "main", style }) {
@@ -292,7 +292,13 @@ function MafiaPlayerInner({ gender, setGender }) {
         return c;
       }
     } catch (e) { /* ничего */ }
-    return load("mafia_player_v1");
+    const saved = load("mafia_player_v1");
+    // пришли с другим кодом (вышли в Город и вошли в новую партию) — старую не открываем
+    try {
+      const code = new URLSearchParams(window.location.search).get("code");
+      if (saved && code && String(saved.code) !== code.trim()) return null;
+    } catch (e) { /* ничего */ }
+    return saved;
   });
   const [view, setView] = useState(null);
   const [code, setCode] = useState(() => { try { return new URLSearchParams(window.location.search).get("code") || ""; } catch (e) { return ""; } });
@@ -364,7 +370,7 @@ function MafiaPlayerInner({ gender, setGender }) {
 
   if (!conn) {
     return (
-      <Page>
+      <Page quiet>
         <header className="mf-header"><div><div className="mf-kicker">La Ciudad de los Sentidos</div><h1>Мафия</h1></div></header>
         <Card>
           <H>Вход в партию</H>

@@ -123,3 +123,5 @@
 .mf-host-status button { background: transparent; border: 0; color: inherit; cursor: pointer; min-width: 32px; min-height: 32px; }
 .mf-host-portrait { flex-wrap: wrap; }
 @media (max-width: 380px) { .mf-header-controls { flex-wrap: wrap; justify-content: flex-end; max-width: 53%; } }
+
+.mf-page .mf-city { margin-bottom: 8px; }
