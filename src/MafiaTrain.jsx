@@ -5,7 +5,7 @@
 // Всё считается на телефоне, без сервера. Логика ботов: src/mafiaBots.js.
 // ============================================================
 import React, { useRef, useState } from "react";
-import { Art, Avatar, Marks, Seat } from "./mafia-ui.jsx";
+import { Art, Avatar, CityButton, Marks, Seat } from "./mafia-ui.jsx";
 import { RulesButton, TapText, GameWords, SayRow, SAY_HINT } from "./MafiaRules.jsx";
 import * as M from "./mafiaTrainEngine.js";
 import * as BOT from "./mafiaBots.js";
@@ -51,7 +51,7 @@ const TRAIN_PORTRAITS = [
   { portrait: "shaved", tone: "plum" }, // Pablo
 ];
 
-const Page = ({ children }) => <div className="mf-page"><main className="mf-wrap">{children}</main></div>;
+const Page = ({ children, quiet }) => <div className="mf-page"><main className="mf-wrap"><CityButton quiet={quiet} />{children}</main></div>;
 const Card = ({ children, style }) => <section className="mf-card" style={style}>{children}</section>;
 const H = ({ children }) => <h2 className="mf-label">{children}</h2>;
 function Btn({ children, onClick, disabled, kind = "main", style }) {
@@ -72,7 +72,7 @@ export function MafiaTrain() {
   if (!T) {
     const s = setup;
     return (
-      <Page>
+      <Page quiet>
         <header className="mf-header"><div><div className="mf-kicker">La Ciudad de los Sentidos</div><h1>Мафия · тренировка</h1></div></header>
         <div style={{ color: C.inkSoft, marginBottom: 14 }}>Ты один за столом, остальные — боты. Задаёшь вопросы, отвечаешь, проговариваешь фразы и ищешь мафию — как в живой игре.</div>
         <Card><H>Твоё имя за столом</H><input value={s.name} onChange={(e) => setSetup({ ...s, name: e.target.value.slice(0, 20) })} placeholder="Имя" style={{ width: "100%", boxSizing: "border-box", padding: "11px 13px", fontSize: 17, borderRadius: 10, border: `1.5px solid ${C.line}`, fontFamily: SERIF }} /></Card>

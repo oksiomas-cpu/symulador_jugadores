@@ -65,3 +65,13 @@ export function Marks({ wounds, suspicions }) {
     <span aria-label={`Подозрения: ${suspicions ?? 0}`}><Art name="mark-suspect" size={24} />{suspicions ?? 0}</span>
   </span>;
 }
+
+// «‹ В Город» на всех экранах «Мафии» (Оксана 08.12.2026: выйти можно было только закрыв приложение).
+export function CityButton({ quiet }) {
+  const go = () => {
+    // посреди игры переспрашиваем, чтобы не выйти случайным нажатием
+    if (!quiet && !window.confirm("Вернуться в Город? Чтобы продолжить, зайди в «Мафию» снова.")) return;
+    window.location.search = "";
+  };
+  return <button type="button" className="mf-choice mf-small mf-city" onClick={go}>‹ В Город</button>;
+}
